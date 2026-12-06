@@ -1,5 +1,11 @@
 # xls-reader
 
+## 0.7.3
+
+### Patch Changes
+
+- [#64](https://github.com/zanlucathiago/xls-reader/pull/64) [`b723a88`](https://github.com/zanlucathiago/xls-reader/commit/b723a885ac208136877a55f100f2bc90fafd9cc5) Thanks [@zanlucathiago](https://github.com/zanlucathiago)! - Read long formula string results that spill into `CONTINUE` records. A cached formula result longer than one BIFF record (about 8,200 characters, e.g. `=REPT("a";10000)`) is split across a `STRING` record and one or more `CONTINUE` records; reading such a workbook used to throw `XlsError: Unexpected end of data`. Both 8-bit and 16-bit characters are handled, including a switch between them at a record boundary.
+
 ## 0.7.2
 
 ### Patch Changes
