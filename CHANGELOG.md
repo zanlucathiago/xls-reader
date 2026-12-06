@@ -1,5 +1,11 @@
 # xls-reader
 
+## 0.7.2
+
+### Patch Changes
+
+- [#62](https://github.com/zanlucathiago/xls-reader/pull/62) [`e026d19`](https://github.com/zanlucathiago/xls-reader/commit/e026d1937dbdebf72c07a727355f3adb141b8375) Thanks [@zanlucathiago](https://github.com/zanlucathiago)! - Ignore the reserved flag bits on sheet names and inline LABEL, FORMAT and formula STRING values, as [MS-XLS] requires. They used to be read as rich-text/phonetic markers, which consumed the first character bytes as a run count and garbled the string or threw an `XlsError`. Shared strings (SST) are unchanged.
+
 ## 0.7.1
 
 ### Patch Changes
