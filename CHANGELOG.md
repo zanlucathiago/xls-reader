@@ -1,5 +1,11 @@
 # xls-reader
 
+## 0.7.1
+
+### Patch Changes
+
+- [#56](https://github.com/zanlucathiago/xls-reader/pull/56) [`427b8db`](https://github.com/zanlucathiago/xls-reader/commit/427b8db80bc5728f5e242ba1d5accc2cdca95d2b) Thanks [@xlr84ward-ML](https://github.com/xlr84ward-ML)! - Bounds-check `ByteReader.skip()` and reject invalid read lengths, so a corrupt rich-text or phonetic tail on an inline unicode string (sheet names, number formats, formula string results) fails as `XlsError` instead of leaving the cursor past the end of the record.
+
 ## 0.7.0
 
 ### Minor Changes
