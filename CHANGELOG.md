@@ -1,5 +1,11 @@
 # xls-reader
 
+## 0.11.0
+
+### Minor Changes
+
+- [#75](https://github.com/zanlucathiago/xls-reader/pull/75) [`6290728`](https://github.com/zanlucathiago/xls-reader/commit/62907281c52576c2df2cc85b2cffcba0b9072dae) Thanks [@zanlucathiago](https://github.com/zanlucathiago)! - Add `isXls(bytes)`, a cheap check that never throws for bad input: it reads only the OLE2 header and directory to see whether an Excel workbook stream is there, so you can reject an upload before parsing. `XlsError` now carries a stable `reason` (`"not-ole2"`, `"not-xls"`, `"corrupt"` or `"invalid-option"`) so callers can branch without matching message text. Messages are unchanged.
+
 ## 0.10.0
 
 ### Minor Changes
