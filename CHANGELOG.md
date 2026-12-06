@@ -1,5 +1,11 @@
 # xls-reader
 
+## 0.8.0
+
+### Minor Changes
+
+- [#69](https://github.com/zanlucathiago/xls-reader/pull/69) [`7aa4e3c`](https://github.com/zanlucathiago/xls-reader/commit/7aa4e3c25f1623e2866915ef453fe2a87853b7fb) Thanks [@zanlucathiago](https://github.com/zanlucathiago)! - Export `cellToString(cell, { dateFormat })`, the per-cell text rendering that `sheetToCsv` already used, so importers that build their own rows don't have to reimplement it. `dateFormat: "compact"` writes a midnight date as `2024-04-02` and drops milliseconds otherwise; `sheetToCsv` accepts the same option. The default (`"iso"`) keeps today's output.
+
 ## 0.7.4
 
 ### Patch Changes
