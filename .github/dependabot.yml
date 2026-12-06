@@ -16,6 +16,14 @@ updates:
     cooldown:
       default-days: 7
       semver-major-days: 14
+    # Hold TypeScript on 6.x: TS 7.0 ships without a compiler API, so
+    # typescript-eslint (peer `typescript <6.1.0`) refuses to load and `pnpm lint`
+    # fails. Drop this once typescript-eslint supports TS 7 — tracked in
+    # typescript-eslint/typescript-eslint#10940. Before this, it kept the whole
+    # grouped PR red (#55) and blocked every other dev-dependency bump.
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     groups:
       dev-dependencies:
         patterns:
