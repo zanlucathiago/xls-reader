@@ -1,11 +1,12 @@
 import { XlsError } from "../errors";
 
-// A cursor over the SST record and its CONTINUE spillovers, kept as separate
-// chunks because BIFF8 has a subtle rule: a shared string's character array can
-// be split at a record boundary, and each continuation begins with a fresh
-// grbit byte that re-declares whether the *remaining* characters are wide
-// (16-bit) or compressed (8-bit). Header fields (cch, flags, run/ext sizes)
-// never split, so those reads may safely settle across chunks.
+// A cursor over a record and its CONTINUE spillovers (the SST, or a long formula
+// STRING result), kept as separate chunks because BIFF8 has a subtle rule: a
+// string's character array can be split at a record boundary, and each
+// continuation begins with a fresh grbit byte that re-declares whether the
+// *remaining* characters are wide (16-bit) or compressed (8-bit). Header fields
+// (cch, flags, run/ext sizes) never split, so those reads may safely settle
+// across chunks.
 export class ContinuedReader {
   private chunkIndex = 0;
   private offset = 0;
@@ -77,7 +78,9 @@ export class ContinuedReader {
     const chunk = this.currentChunk();
     const value = chunk[this.offset];
     if (value === undefined)
-      throw new XlsError(`SST cursor past end of chunk ${this.chunkIndex} (offset ${this.offset})`);
+      throw new XlsError(
+        `Continued-record cursor past end of chunk ${this.chunkIndex} (offset ${this.offset})`,
+      );
     this.offset += 1;
     return value;
   }
@@ -89,7 +92,7 @@ export class ContinuedReader {
   private currentChunk(): Uint8Array {
     const chunk = this.chunks[this.chunkIndex];
     if (chunk === undefined)
-      throw new XlsError(`SST reader ran past its ${this.chunks.length} chunk(s)`);
+      throw new XlsError(`Continued-record reader ran past its ${this.chunks.length} chunk(s)`);
     return chunk;
   }
 }
