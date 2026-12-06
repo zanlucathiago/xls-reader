@@ -1,5 +1,11 @@
 # xls-reader
 
+## 0.10.0
+
+### Minor Changes
+
+- [#73](https://github.com/zanlucathiago/xls-reader/pull/73) [`06a90a7`](https://github.com/zanlucathiago/xls-reader/commit/06a90a7271cd6f626b550f3a6ed10e39228db621) Thanks [@zanlucathiago](https://github.com/zanlucathiago)! - `readFirstSheet(bytes, { visibleOnly: true })` returns the first sheet a user would see in Excel, skipping hidden and very-hidden sheets (often lookup tabs placed first). Without the option it still returns the first sheet, hidden or not.
+
 ## 0.9.0
 
 ### Minor Changes
