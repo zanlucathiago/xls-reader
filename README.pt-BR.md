@@ -159,9 +159,11 @@ as planilhas disponíveis.
 Faz o parsing do workbook inteiro. Lança `XlsError` se os bytes não forem um
 `.xls` BIFF.
 
-### `readFirstSheet(data): Sheet | undefined`
+### `readFirstSheet(data, options?: { visibleOnly?: boolean }): Sheet | undefined`
 
-A primeira planilha, para o caso de uma única aba.
+A primeira planilha, para o caso de uma única aba. Passe `{ visibleOnly: true }`
+para pular abas ocultas e muito ocultas (muitas vezes abas de apoio que ficam na
+frente); nesse caso, retorna `undefined` se todas as abas estiverem ocultas.
 
 ### `sheetToObjects(sheet: Sheet, options?: SheetToObjectsOptions): RowObject[]`
 

@@ -153,9 +153,11 @@ than one — otherwise it exits with an error listing the available sheets.
 
 Parses a whole workbook. Throws `XlsError` if the bytes aren't a BIFF `.xls`.
 
-### `readFirstSheet(data): Sheet | undefined`
+### `readFirstSheet(data, options?: { visibleOnly?: boolean }): Sheet | undefined`
 
-The first worksheet, for the single-sheet case.
+The first worksheet, for the single-sheet case. Pass `{ visibleOnly: true }` to
+skip hidden and very-hidden sheets (often lookup tabs that sit first); it then
+returns `undefined` if every sheet is hidden.
 
 ### `sheetToObjects(sheet: Sheet, options?: SheetToObjectsOptions): RowObject[]`
 

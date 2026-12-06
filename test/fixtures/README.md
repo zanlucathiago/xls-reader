@@ -16,14 +16,15 @@ python3 -m venv .venv && .venv/bin/pip install xlwt==1.3.0
 
 Each file targets one reader behavior (see `test/fixture-corpus.test.ts`):
 
-| File                   | Exercises                                                                                               |
-| ---------------------- | ------------------------------------------------------------------------------------------------------- |
-| `dates-1900.xls`       | Dates/times in the default 1900 epoch                                                                   |
-| `dates-1904.xls`       | The 1904 epoch — same wall-clock dates, different stored serial                                         |
-| `continued-string.xls` | A 9000-char shared string split across `CONTINUE` records, plus a repeated string sharing one SST entry |
-| `unicode.xls`          | Non-ASCII text via the wide (16-bit) string path                                                        |
-| `numbers.xls`          | Integers, negatives, decimals, zero, and large magnitudes (RK + NUMBER)                                 |
-| `large-grid.xls`       | A dense 200×20 grid                                                                                     |
+| File                     | Exercises                                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `dates-1900.xls`         | Dates/times in the default 1900 epoch                                                                   |
+| `dates-1904.xls`         | The 1904 epoch — same wall-clock dates, different stored serial                                         |
+| `continued-string.xls`   | A 9000-char shared string split across `CONTINUE` records, plus a repeated string sharing one SST entry |
+| `unicode.xls`            | Non-ASCII text via the wide (16-bit) string path                                                        |
+| `numbers.xls`            | Integers, negatives, decimals, zero, and large magnitudes (RK + NUMBER)                                 |
+| `large-grid.xls`         | A dense 200×20 grid                                                                                     |
+| `hidden-first-sheet.xls` | A hidden `Lookup` sheet before a visible `Data` sheet (`readFirstSheet` with `visibleOnly`)             |
 
 ## `long-formula-string.xls`
 
