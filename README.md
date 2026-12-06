@@ -157,10 +157,21 @@ Parses a whole workbook. Throws `XlsError` if the bytes aren't a BIFF `.xls`.
 
 The first worksheet, for the single-sheet case.
 
-### `sheetToObjects(sheet: Sheet, options?: { headerRow?: number }): RowObject[]`
+### `sheetToObjects(sheet: Sheet, options?: SheetToObjectsOptions): RowObject[]`
 
 Turns a sheet's rows into objects keyed by a header row (the first by default).
 Blank-header columns are skipped and short rows are padded with `null`.
+
+| Option             | Default       | What it does                                                                                               |
+| ------------------ | ------------- | ---------------------------------------------------------------------------------------------------------- |
+| `headerRow`        | `0`           | 0-based row that holds the keys; rows above it are ignored.                                                |
+| `skipBlankRows`    | `false`       | Drops rows where every cell is `null` or whitespace-only text.                                             |
+| `duplicateHeaders` | `"overwrite"` | `"overwrite"`: a repeated header keeps the rightmost column. `"suffix"`: renames repeats `Id_2`, `Id_3`, … |
+
+```ts
+const rows = sheetToObjects(sheet, { skipBlankRows: true, duplicateHeaders: "suffix" });
+// header ["Id", "Name", "Id"] → [{ Id: 1, Name: "Ada", Id_2: 7 }, …]
+```
 
 ### `sheetToCsv(sheet: Sheet, options?: { delimiter?: string; eol?: string; dateFormat?: "iso" | "compact" }): string`
 
