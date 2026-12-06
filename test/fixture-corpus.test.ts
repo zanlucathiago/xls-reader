@@ -88,3 +88,19 @@ describe("larger grid", () => {
     expect(rows[137]?.[8]).toBe(137 * 100 + 8);
   });
 });
+
+// Written by LibreOffice (see fixtures/README.md): formula results longer than
+// one record, so each STRING record spills into a CONTINUE with a fresh grbit.
+describe("formula string results split across CONTINUE", () => {
+  it("joins an 8-bit result split across STRING and CONTINUE", () => {
+    const rows = firstSheetRows("long-formula-string.xls");
+    expect(rows[0]?.[0]).toBe("a".repeat(10000));
+    expect(rows[0]?.[1]).toBe("short");
+  });
+
+  it("joins a 16-bit result split across STRING and CONTINUE", () => {
+    const rows = firstSheetRows("long-formula-string.xls");
+    expect(rows[1]?.[0]).toBe("日".repeat(5000));
+    expect(rows[1]?.[1]).toBe("after");
+  });
+});

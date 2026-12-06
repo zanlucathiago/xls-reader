@@ -1,4 +1,3 @@
-import { ByteReader } from "../byte-reader";
 import { XlsError } from "../errors";
 import type { Cell, Sheet } from "../types";
 import {
@@ -14,9 +13,9 @@ import {
   type CellContext,
   type PositionedCell,
 } from "./cell-records";
-import type { BiffRecord } from "./record-stream";
+import { readFormulaString } from "./formula-string";
+import { collectContinuedChunks, type BiffRecord } from "./record-stream";
 import { RecordType } from "./record-types";
-import { readUnicodeString } from "./unicode-string";
 import type { BoundSheet, WorkbookGlobals } from "./workbook-globals";
 
 type Decoder = (data: Uint8Array, ctx: CellContext) => PositionedCell[];
@@ -59,21 +58,27 @@ function collectCells(
   for (let i = start + 1; i < records.length; i++) {
     const record = records[i];
     if (record === undefined || record.type === RecordType.EOF) break;
-    pending = handleRecord(record, cells, pending, ctx);
+    pending = handleRecord(records, i, cells, pending, ctx);
   }
   return cells;
 }
 
-// Processes one record, appending any decoded cells. Threads the "a FORMULA is
-// waiting for its STRING result" state through the loop.
+// Processes records[index], appending any decoded cells. Threads the "a FORMULA
+// is waiting for its STRING result" state through the loop. A long STRING spills
+// into CONTINUE records, so it is read together with them; the loop then meets
+// those CONTINUEs on its own and ignores them (they have no decoder).
 function handleRecord(
-  record: BiffRecord,
+  records: readonly BiffRecord[],
+  index: number,
   cells: PositionedCell[],
   pending: { row: number; col: number } | null,
   ctx: CellContext,
 ): { row: number; col: number } | null {
+  const record = records[index];
+  if (record === undefined) return pending;
   if (record.type === RecordType.STRING && pending) {
-    cells.push({ ...pending, value: readUnicodeString(new ByteReader(record.data), false) });
+    const value = readFormulaString(collectContinuedChunks(records, index));
+    cells.push({ ...pending, value });
     return null;
   }
   if (record.type === RecordType.FORMULA) return appendFormula(record.data, cells, ctx);

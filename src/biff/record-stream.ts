@@ -1,3 +1,5 @@
+import { RecordType } from "./record-types";
+
 // One BIFF record: a 16-bit type, 16-bit length, then `length` bytes of data.
 // `offset` is the byte position of the record header within the stream — needed
 // because BOUNDSHEET8 points at a sheet's BOF by absolute offset.
@@ -22,4 +24,26 @@ export function readRecords(stream: Uint8Array): BiffRecord[] {
     pos += 4 + length;
   }
   return records;
+}
+
+/**
+ * Returns the data of `records[index]` followed by the data of every CONTINUE
+ * record immediately after it, as ordered chunks for ContinuedReader. BIFF8
+ * caps a record at 8224 data bytes, so long payloads (the SST, a long formula
+ * STRING result) spill into CONTINUE records.
+ *
+ * @example collectContinuedChunks(records, sstIndex) // [sstData, continue1, ...]
+ */
+export function collectContinuedChunks(
+  records: readonly BiffRecord[],
+  index: number,
+): Uint8Array[] {
+  const first = records[index];
+  const chunks: Uint8Array[] = first ? [first.data] : [];
+  for (let j = index + 1; j < records.length; j++) {
+    const record = records[j];
+    if (record === undefined || record.type !== RecordType.CONTINUE) break;
+    chunks.push(record.data);
+  }
+  return chunks;
 }

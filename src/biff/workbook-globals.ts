@@ -2,7 +2,7 @@ import { ByteReader } from "../byte-reader";
 import { excelSerialToDate } from "../excel-serial-date";
 import type { SheetVisibility } from "../types";
 import { isDateFormatIndex } from "./number-format";
-import type { BiffRecord } from "./record-stream";
+import { collectContinuedChunks, type BiffRecord } from "./record-stream";
 import { RecordType } from "./record-types";
 import { parseSharedStrings } from "./shared-strings";
 import { readUnicodeString } from "./unicode-string";
@@ -43,7 +43,7 @@ export function parseGlobals(records: readonly BiffRecord[]): WorkbookGlobals {
     else if (record.type === RecordType.XF)
       xfFormatIndex.push(new ByteReader(record.data, 2).u16());
     else if (record.type === RecordType.SST)
-      sharedStrings = parseSharedStrings(collectSstChunks(records, i));
+      sharedStrings = parseSharedStrings(collectContinuedChunks(records, i));
     else if (record.type === RecordType.BOUNDSHEET8) boundSheets.push(parseBoundSheet(record.data));
   }
 
@@ -58,19 +58,6 @@ function addFormat(data: Uint8Array, into: Map<number, string>): void {
   const reader = new ByteReader(data);
   const formatIndex = reader.u16();
   into.set(formatIndex, readUnicodeString(reader, false));
-}
-
-// The SST record plus every CONTINUE record immediately after it form one string
-// table; return their data as ordered chunks for parseSharedStrings.
-function collectSstChunks(records: readonly BiffRecord[], sstIndex: number): Uint8Array[] {
-  const first = records[sstIndex];
-  const chunks: Uint8Array[] = first ? [first.data] : [];
-  for (let j = sstIndex + 1; j < records.length; j++) {
-    const record = records[j];
-    if (record === undefined || record.type !== RecordType.CONTINUE) break;
-    chunks.push(record.data);
-  }
-  return chunks;
 }
 
 // BOUNDSHEET8: byte offset of the sheet's BOF (u32), grbit (u16), then a short
