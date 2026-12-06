@@ -43,6 +43,14 @@ describe("parseBoundSheet", () => {
     expect(parseBoundSheet(boundSheetRecord(0, 0x00, 0x06, "VBA")).isWorksheet).toBe(false);
   });
 
+  // Regression: a reserved bit in the name's flags byte used to be read as
+  // fRichSt, eating the name's first bytes as a run count.
+  it("reads the name when reserved flag bits are set", () => {
+    const record = boundSheetRecord(0, 0x00, 0x00, "Sheet1");
+    record[7] = 0x08;
+    expect(parseBoundSheet(record).name).toBe("Sheet1");
+  });
+
   it("reads visibility and sheet type independently", () => {
     const hiddenChart = parseBoundSheet(boundSheetRecord(0, 0x01, 0x02, "Chart"));
     expect(hiddenChart.visibility).toBe("hidden");
