@@ -1,8 +1,27 @@
-// Thrown when the input isn't a readable BIFF8 .xls file. Carries a message that
-// names the offending value and what was expected, so callers can log or branch
-// (e.g. "not an .xls — try an .xlsx reader instead").
+// Why an `XlsError` was thrown, as a stable code to branch on instead of
+// matching message text (which may be reworded between releases):
+// - "not-ole2": not an OLE2 compound file at all (too small, wrong magic) —
+//   e.g. an .xlsx, a CSV, or an HTML page saved as .xls.
+// - "not-xls": a valid OLE2 file without an Excel workbook stream — e.g. a .doc.
+// - "corrupt": an .xls whose internal structure is damaged or truncated.
+// - "invalid-option": a bad argument passed to this library (or its CLI).
+export type XlsErrorReason = "not-ole2" | "not-xls" | "corrupt" | "invalid-option";
+
+/**
+ * Thrown when the input isn't a readable BIFF8 .xls file, or when an option is
+ * invalid. The message names the offending value and what was expected; `reason`
+ * is a stable code for branching.
+ *
+ * @example
+ *   if (err instanceof XlsError && err.reason === "not-ole2") askForAnXlsFile();
+ */
 export class XlsError extends Error {
-  constructor(message: string) {
+  // Optional for callers that build an XlsError themselves (tests, wrappers);
+  // every throw inside this library passes it explicitly.
+  constructor(
+    message: string,
+    readonly reason: XlsErrorReason = "corrupt",
+  ) {
     super(message);
     this.name = "XlsError";
   }

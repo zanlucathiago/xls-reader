@@ -74,16 +74,17 @@ export class ByteReader {
     // Guard a corrupt/negative cursor (e.g. from an out-of-range sector offset)
     // so it surfaces as XlsError instead of a raw DataView RangeError.
     if (!Number.isInteger(this.cursor) || this.cursor < 0) {
-      throw new XlsError(`Invalid read offset ${this.cursor}: corrupt structure`);
+      throw new XlsError(`Invalid read offset ${this.cursor}: corrupt structure`, "corrupt");
     }
     // Negative or non-integer lengths would otherwise move the cursor backward
     // or produce NaN offsets and escape as raw RangeError/TypeError.
     if (!Number.isInteger(length) || length < 0) {
-      throw new XlsError(`Invalid read length ${length}: corrupt structure`);
+      throw new XlsError(`Invalid read length ${length}: corrupt structure`, "corrupt");
     }
     if (this.cursor + length > this.bytes.length) {
       throw new XlsError(
         `Unexpected end of data: needed ${length} byte(s) at offset ${this.cursor}, but only ${this.remaining} remain`,
+        "corrupt",
       );
     }
   }

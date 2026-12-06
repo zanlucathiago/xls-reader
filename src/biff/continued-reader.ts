@@ -80,6 +80,7 @@ export class ContinuedReader {
     if (value === undefined)
       throw new XlsError(
         `Continued-record cursor past end of chunk ${this.chunkIndex} (offset ${this.offset})`,
+        "corrupt",
       );
     this.offset += 1;
     return value;
@@ -92,7 +93,10 @@ export class ContinuedReader {
   private currentChunk(): Uint8Array {
     const chunk = this.chunks[this.chunkIndex];
     if (chunk === undefined)
-      throw new XlsError(`Continued-record reader ran past its ${this.chunks.length} chunk(s)`);
+      throw new XlsError(
+        `Continued-record reader ran past its ${this.chunks.length} chunk(s)`,
+        "corrupt",
+      );
     return chunk;
   }
 }

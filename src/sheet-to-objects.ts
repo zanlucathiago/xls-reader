@@ -44,6 +44,7 @@ function headerKeys(row: ReadonlyArray<Cell>, mode: DuplicateHeaderMode): (strin
   if (mode === "suffix") return suffixDuplicates(keys);
   throw new XlsError(
     `duplicateHeaders must be "overwrite" or "suffix", got ${JSON.stringify(mode)}`,
+    "invalid-option",
   );
 }
 
@@ -92,5 +93,8 @@ function rowToObject(row: ReadonlyArray<Cell>, keys: ReadonlyArray<string | null
 
 function assertHeaderRow(headerRow: number): void {
   if (Number.isInteger(headerRow) && headerRow >= 0) return;
-  throw new XlsError(`headerRow must be a non-negative integer, got ${JSON.stringify(headerRow)}`);
+  throw new XlsError(
+    `headerRow must be a non-negative integer, got ${JSON.stringify(headerRow)}`,
+    "invalid-option",
+  );
 }

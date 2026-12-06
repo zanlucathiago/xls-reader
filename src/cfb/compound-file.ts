@@ -8,6 +8,8 @@ import { buildFat, fileSectorCount, followChain, readChainBytes } from "./sector
 // BIFF/Excel; it just extracts streams like "Workbook".
 export interface CompoundFile {
   readStream(name: string): Uint8Array | undefined;
+  // Whether a stream exists, without reading its sectors.
+  hasStream(name: string): boolean;
 }
 
 // Everything derived once when the file is opened, so each readStream call is a
@@ -43,6 +45,9 @@ export function openCompoundFile(bytes: Uint8Array): CompoundFile {
       return entry.size < header.miniStreamCutoff
         ? readMiniStream(file, entry)
         : readRegularStream(file, entry);
+    },
+    hasStream(name) {
+      return directory.some((e) => e.name === name);
     },
   };
 }

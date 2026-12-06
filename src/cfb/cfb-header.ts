@@ -52,6 +52,7 @@ function powerOfTwoSize(shift: number, kind: string, allowed: readonly number[])
   if (!allowed.includes(shift)) {
     throw new XlsError(
       `Invalid CFB ${kind} shift ${shift}: expected one of [${allowed.join(", ")}]`,
+      "corrupt",
     );
   }
   return 1 << shift;
@@ -70,12 +71,16 @@ function assertSignature(bytes: Uint8Array): void {
   if (bytes.length < 512) {
     throw new XlsError(
       `File too small to be an OLE2 container: ${bytes.length} bytes (need >= 512)`,
+      "not-ole2",
     );
   }
   for (let i = 0; i < SIGNATURE.length; i++) {
     if (bytes[i] !== SIGNATURE[i]) {
       const got = Array.from(bytes.slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join(" ");
-      throw new XlsError(`Not an OLE2 / .xls file: expected magic D0CF11E0A1B11AE1, got ${got}`);
+      throw new XlsError(
+        `Not an OLE2 / .xls file: expected magic D0CF11E0A1B11AE1, got ${got}`,
+        "not-ole2",
+      );
     }
   }
 }

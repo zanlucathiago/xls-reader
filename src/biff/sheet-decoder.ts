@@ -118,6 +118,7 @@ function toGrid(cells: readonly PositionedCell[]): Cell[][] {
     throw new XlsError(
       `Corrupt sheet: cell position (row ${maxRow}, col ${maxCol}) exceeds the BIFF8 ` +
         `limit of ${MAX_ROW + 1} rows × ${MAX_COL + 1} columns`,
+      "corrupt",
     );
   }
   const rows: Cell[][] = Array.from({ length: maxRow + 1 }, () =>

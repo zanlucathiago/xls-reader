@@ -50,5 +50,6 @@ function assertDelimiter(delimiter: string): void {
   if (delimiter.length === 1 && !/["\r\n]/.test(delimiter)) return;
   throw new XlsError(
     `delimiter must be a single character other than '"', CR, or LF, got ${JSON.stringify(delimiter)}`,
+    "invalid-option",
   );
 }

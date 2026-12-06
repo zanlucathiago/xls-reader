@@ -106,20 +106,21 @@ const json = sheet ? sheetToObjects(sheet) : [];
 Blank-header columns are skipped and short rows are padded with `null`. Pass
 `{ headerRow }` when the header isn't the first row (e.g. a title row above it).
 
-Handling non-`.xls` input:
+Handling non-`.xls` input — `isXls` for a cheap upfront check, and
+`XlsError.reason` to branch without matching message text:
 
 ```ts
-import { readXls, XlsError } from "xls-reader";
+import { isXls, readXls, XlsError } from "xls-reader";
+
+if (!isXls(bytes)) throw new Error("Please upload an Excel 97-2003 .xls file");
 
 try {
   const workbook = readXls(bytes);
 } catch (err) {
-  if (err instanceof XlsError) {
-    // Not a BIFF .xls — e.g. it's really an .xlsx, CSV, or HTML mislabeled as .xls
-    console.error(err.message);
-  } else {
-    throw err;
-  }
+  if (!(err instanceof XlsError)) throw err;
+  // err.reason: "not-ole2" (e.g. an .xlsx, CSV or HTML named .xls), "not-xls"
+  // (an OLE2 file like a .doc), "corrupt" (damaged/truncated), "invalid-option"
+  console.error(err.reason, err.message);
 }
 ```
 
@@ -152,6 +153,12 @@ than one — otherwise it exits with an error listing the available sheets.
 ### `readXls(data: ArrayBuffer | Uint8Array): Workbook`
 
 Parses a whole workbook. Throws `XlsError` if the bytes aren't a BIFF `.xls`.
+
+### `isXls(data: ArrayBuffer | Uint8Array): boolean`
+
+`true` when the bytes are an OLE2 file holding an Excel workbook stream. It reads
+only the container's header and directory, never the cells, and never throws for
+bad input. `readXls` can still throw a `"corrupt"` error on a damaged workbook.
 
 ### `readFirstSheet(data, options?: { visibleOnly?: boolean }): Sheet | undefined`
 
@@ -213,6 +220,11 @@ The raw serial-number → `Date` (UTC) conversion, if you need it directly.
 
 ```ts
 type Cell = string | number | boolean | Date | CellError | null;
+
+// Thrown for unreadable input or a bad option; `reason` is a stable code.
+class XlsError extends Error {
+  readonly reason: "not-ole2" | "not-xls" | "corrupt" | "invalid-option";
+}
 
 // An Excel error value, e.g. new CellError("#DIV/0!"). `.code` is the error text.
 class CellError {
