@@ -162,12 +162,11 @@ The first worksheet, for the single-sheet case.
 Turns a sheet's rows into objects keyed by a header row (the first by default).
 Blank-header columns are skipped and short rows are padded with `null`.
 
-### `sheetToCsv(sheet: Sheet, options?: { delimiter?: string; eol?: string }): string`
+### `sheetToCsv(sheet: Sheet, options?: { delimiter?: string; eol?: string; dateFormat?: "iso" | "compact" }): string`
 
-Serializes a sheet to a CSV string with RFC-4180 quoting. A `Date` becomes a UTC
-ISO-8601 string, a `CellError` becomes its code (e.g. `#DIV/0!`), and a blank
-cell becomes an empty field. `delimiter` defaults to `,` and `eol` to `\n` (pass
-`\r\n` for Excel-style output).
+Serializes a sheet to a CSV string with RFC-4180 quoting. Each cell is rendered
+with `cellToString` (below), so `dateFormat` works the same way. `delimiter`
+defaults to `,` and `eol` to `\n` (pass `\r\n` for Excel-style output).
 
 ```ts
 import { readFirstSheet, sheetToCsv } from "xls-reader";
@@ -175,6 +174,22 @@ import { readFirstSheet, sheetToCsv } from "xls-reader";
 const sheet = readFirstSheet(bytes);
 const csv = sheet ? sheetToCsv(sheet) : "";
 // "Name,Age\nAda,36\nAlan,41"
+```
+
+### `cellToString(cell: Cell, options?: { dateFormat?: "iso" | "compact" }): string`
+
+One cell as plain text, the same way `sheetToCsv` writes it: a blank cell becomes
+`""`, a `CellError` becomes its code (e.g. `#DIV/0!`), and a `Date` becomes UTC
+text. `dateFormat: "iso"` (the default) is `Date.toISOString()`; `"compact"`
+gives `2024-04-02` for a date at UTC midnight and `2024-04-02T09:30:15Z`
+otherwise.
+
+```ts
+import { cellToString, readFirstSheet } from "xls-reader";
+
+const rows = readFirstSheet(bytes)?.rows ?? [];
+const text = rows.map((row) => row.map((cell) => cellToString(cell, { dateFormat: "compact" })));
+// [["Name", "Born"], ["Ada", "1815-12-10"]]
 ```
 
 ### `excelSerialToDate(serial: number, date1904: boolean): Date`
