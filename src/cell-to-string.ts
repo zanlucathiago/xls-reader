@@ -31,7 +31,10 @@ export function cellToString(cell: Cell, options: CellToStringOptions = {}): str
 function dateToText(date: Date, format: DateTextFormat): string {
   if (format === "iso") return date.toISOString();
   if (format === "compact") return compactDate(date);
-  throw new XlsError(`dateFormat must be "iso" or "compact", got ${JSON.stringify(format)}`);
+  throw new XlsError(
+    `dateFormat must be "iso" or "compact", got ${JSON.stringify(format)}`,
+    "invalid-option",
+  );
 }
 
 // Excel stores dates and times as one serial, so a pure date arrives as UTC

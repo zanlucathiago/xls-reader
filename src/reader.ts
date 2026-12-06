@@ -16,6 +16,7 @@ export function readXls(data: ArrayBuffer | Uint8Array): Workbook {
   if (!stream) {
     throw new XlsError(
       "No 'Workbook' or 'Book' stream in the OLE2 file — not a BIFF .xls workbook",
+      "not-xls",
     );
   }
   return parseWorkbook(stream);
@@ -42,6 +43,26 @@ export function readFirstSheet(
   const sheets = readXls(data).sheets;
   if (!options.visibleOnly) return sheets[0];
   return sheets.find((sheet) => sheet.visibility === "visible");
+}
+
+/**
+ * A cheap check for "is this an .xls I can read?": true when the bytes are an
+ * OLE2 compound file holding an Excel `Workbook` (or BIFF5 `Book`) stream. It
+ * reads only the container's header and directory, never the cells, so use it
+ * to reject an upload early; `readXls` can still throw a "corrupt" XlsError on
+ * a damaged workbook. Never throws for bad input.
+ *
+ * @example
+ *   if (!isXls(bytes)) return reply(415, "Please upload an Excel 97-2003 .xls file");
+ */
+export function isXls(data: ArrayBuffer | Uint8Array): boolean {
+  try {
+    const cfb = openCompoundFile(toBytes(data));
+    return cfb.hasStream("Workbook") || cfb.hasStream("Book");
+  } catch (error) {
+    if (error instanceof XlsError) return false;
+    throw error;
+  }
 }
 
 function toBytes(data: ArrayBuffer | Uint8Array): Uint8Array {

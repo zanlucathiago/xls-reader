@@ -109,20 +109,21 @@ Colunas com cabeçalho vazio são ignoradas e linhas curtas são preenchidas com
 `null`. Passe `{ headerRow }` quando o cabeçalho não for a primeira linha (ex.:
 há uma linha de título acima dele).
 
-Tratando uma entrada que não é `.xls`:
+Tratando uma entrada que não é `.xls` — `isXls` para uma checagem rápida antes,
+e `XlsError.reason` para decidir o que fazer sem comparar o texto da mensagem:
 
 ```ts
-import { readXls, XlsError } from "xls-reader";
+import { isXls, readXls, XlsError } from "xls-reader";
+
+if (!isXls(bytes)) throw new Error("Envie um arquivo .xls do Excel 97-2003");
 
 try {
   const workbook = readXls(bytes);
 } catch (err) {
-  if (err instanceof XlsError) {
-    // Não é um .xls BIFF — ex.: é na verdade um .xlsx, CSV ou HTML rotulado como .xls
-    console.error(err.message);
-  } else {
-    throw err;
-  }
+  if (!(err instanceof XlsError)) throw err;
+  // err.reason: "not-ole2" (ex.: um .xlsx, CSV ou HTML com nome .xls), "not-xls"
+  // (um arquivo OLE2 como um .doc), "corrupt" (danificado/truncado), "invalid-option"
+  console.error(err.reason, err.message);
 }
 ```
 
@@ -158,6 +159,13 @@ as planilhas disponíveis.
 
 Faz o parsing do workbook inteiro. Lança `XlsError` se os bytes não forem um
 `.xls` BIFF.
+
+### `isXls(data: ArrayBuffer | Uint8Array): boolean`
+
+`true` quando os bytes são um arquivo OLE2 com um stream de workbook do Excel. Lê
+só o cabeçalho e o diretório do contêiner, nunca as células, e não lança erro
+para entrada inválida. O `readXls` ainda pode lançar um erro `"corrupt"` se o
+workbook estiver danificado.
 
 ### `readFirstSheet(data, options?: { visibleOnly?: boolean }): Sheet | undefined`
 
@@ -222,6 +230,11 @@ diretamente.
 
 ```ts
 type Cell = string | number | boolean | Date | CellError | null;
+
+// Lançado para entrada ilegível ou opção inválida; `reason` é um código estável.
+class XlsError extends Error {
+  readonly reason: "not-ole2" | "not-xls" | "corrupt" | "invalid-option";
+}
 
 // Um valor de erro do Excel, ex.: new CellError("#DIV/0!"). `.code` é o texto do erro.
 class CellError {

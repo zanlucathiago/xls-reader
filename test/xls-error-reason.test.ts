@@ -1,0 +1,73 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { isXls, readXls, sheetToObjects, XlsError, type XlsErrorReason } from "../src/index";
+
+const fixture = (name: string): Uint8Array =>
+  new Uint8Array(readFileSync(new URL(`./fixtures/${name}`, import.meta.url)));
+
+const sample = fixture("sample.xls");
+const OLE2_MAGIC = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
+
+// sample.xls with its "Workbook" directory name (UTF-16LE) renamed, so it stays a
+// valid OLE2 container that simply holds no Excel stream — like a .doc would.
+function withoutWorkbookStream(bytes: Uint8Array): Uint8Array {
+  const copy = bytes.slice();
+  const name = new Uint8Array([..."Workbook"].flatMap((ch) => [ch.charCodeAt(0), 0]));
+  const at = Buffer.from(copy).indexOf(Buffer.from(name));
+  if (at < 0) throw new Error("fixture has no 'Workbook' directory entry to rename");
+  copy[at] = "X".charCodeAt(0);
+  return copy;
+}
+
+// Runs `read` and returns the XlsError's reason; fails if it doesn't throw one.
+function reasonOf(read: () => unknown): XlsErrorReason {
+  try {
+    read();
+  } catch (err) {
+    if (err instanceof XlsError) return err.reason;
+    throw err;
+  }
+  throw new Error("expected an XlsError, but nothing was thrown");
+}
+
+describe("XlsError.reason", () => {
+  it("is not-ole2 for input that isn't a compound file", () => {
+    expect(reasonOf(() => readXls(new Uint8Array([1, 2, 3, 4])))).toBe("not-ole2");
+    const zip = new Uint8Array(1024);
+    zip.set([0x50, 0x4b, 0x03, 0x04]); // an .xlsx starts with the ZIP "PK" signature
+    expect(reasonOf(() => readXls(zip))).toBe("not-ole2");
+  });
+
+  it("is not-xls for an OLE2 file without a Workbook stream", () => {
+    expect(reasonOf(() => readXls(withoutWorkbookStream(sample)))).toBe("not-xls");
+  });
+
+  it("is corrupt for a damaged OLE2 container", () => {
+    const header = new Uint8Array(512);
+    header.set(OLE2_MAGIC);
+    expect(reasonOf(() => readXls(header))).toBe("corrupt");
+    expect(reasonOf(() => readXls(fixture("corrupt-huge-column.xls")))).toBe("corrupt");
+  });
+
+  it("is invalid-option for a bad argument", () => {
+    const sheet = { name: "S", visibility: "visible" as const, rows: [["A"]] };
+    expect(reasonOf(() => sheetToObjects(sheet, { headerRow: -1 }))).toBe("invalid-option");
+  });
+
+  it("defaults to corrupt when constructed without one", () => {
+    expect(new XlsError("x").reason).toBe("corrupt");
+  });
+});
+
+describe("isXls", () => {
+  it("accepts a real .xls, as Uint8Array or ArrayBuffer", () => {
+    expect(isXls(sample)).toBe(true);
+    expect(isXls(sample.slice().buffer)).toBe(true);
+  });
+
+  it("rejects non-OLE2 bytes and an OLE2 file with no workbook, without throwing", () => {
+    expect(isXls(new Uint8Array([1, 2, 3]))).toBe(false);
+    expect(isXls(new Uint8Array(0))).toBe(false);
+    expect(isXls(withoutWorkbookStream(sample))).toBe(false);
+  });
+});

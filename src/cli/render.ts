@@ -29,6 +29,7 @@ function renderCsv(sheets: readonly Sheet[]): string {
     const names = sheets.map((s) => s.name).join(", ") || "(none)";
     throw new XlsError(
       `--csv needs exactly one sheet, but ${sheets.length} are selected (${names}) — narrow it with --sheet <name|index>`,
+      "invalid-option",
     );
   }
   return sheetToCsv(only);
@@ -50,7 +51,10 @@ function selectSheets(sheets: readonly Sheet[], options: CliOptions): readonly S
   );
   if (selected.length === 0) {
     const available = pool.map((s) => s.name).join(", ") || "(none)";
-    throw new XlsError(`no sheet matches "${selector}" — available sheets: ${available}`);
+    throw new XlsError(
+      `no sheet matches "${selector}" — available sheets: ${available}`,
+      "invalid-option",
+    );
   }
   return selected;
 }
