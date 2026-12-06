@@ -25,6 +25,19 @@ Each file targets one reader behavior (see `test/fixture-corpus.test.ts`):
 | `numbers.xls` | Integers, negatives, decimals, zero, and large magnitudes (RK + NUMBER) |
 | `large-grid.xls` | A dense 200×20 grid |
 
+## `long-formula-string.xls`
+
+Formula **string results** longer than one BIFF record, so the cached `STRING`
+record spills into `CONTINUE` records (each with a fresh grbit byte, like the
+SST). Written by LibreOffice, a real BIFF8 writer, because xlwt can't store
+cached formula results. Cells: `A1 =REPT("a";10000)` (8-bit chars split across
+STRING+CONTINUE), `B1 ="short"`, `A2 =REPT("日";5000)` (16-bit chars split), and
+`B2` a plain `after`. Regenerate from the committed source:
+
+```sh
+soffice --headless --convert-to 'xls:MS Excel 97' --outdir test/fixtures test/fixtures/long-formula-string.fods
+```
+
 ## `sample.xls`
 
 The original end-to-end fixture: shared strings, integer/float (RK) numbers, a
