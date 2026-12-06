@@ -21,10 +21,27 @@ export function readXls(data: ArrayBuffer | Uint8Array): Workbook {
   return parseWorkbook(stream);
 }
 
-// Convenience for the common single-sheet case: the first worksheet, or
-// undefined if the workbook has none.
-export function readFirstSheet(data: ArrayBuffer | Uint8Array): Sheet | undefined {
-  return readXls(data).sheets[0];
+// Options for `readFirstSheet`. `visibleOnly` skips hidden and very-hidden
+// sheets, which are often lookup/config tabs that happen to sit first.
+export interface ReadFirstSheetOptions {
+  readonly visibleOnly?: boolean;
+}
+
+/**
+ * Convenience for the common single-sheet case: the first worksheet, or
+ * undefined if the workbook has none. With `visibleOnly`, the first sheet a
+ * user would actually see in Excel (undefined if every sheet is hidden).
+ *
+ * @example
+ *   const sheet = readFirstSheet(bytes, { visibleOnly: true });
+ */
+export function readFirstSheet(
+  data: ArrayBuffer | Uint8Array,
+  options: ReadFirstSheetOptions = {},
+): Sheet | undefined {
+  const sheets = readXls(data).sheets;
+  if (!options.visibleOnly) return sheets[0];
+  return sheets.find((sheet) => sheet.visibility === "visible");
 }
 
 function toBytes(data: ArrayBuffer | Uint8Array): Uint8Array {

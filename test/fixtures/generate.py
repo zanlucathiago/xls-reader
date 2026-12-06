@@ -89,6 +89,21 @@ def large_grid() -> None:
     save(wb, "large-grid.xls")
 
 
+# A hidden first sheet (a lookup tab) before the visible one, so "the first
+# sheet" and "the first visible sheet" differ. xlwt writes `visibility` into the
+# BOUNDSHEET hsState byte: 0 visible, 1 hidden.
+def hidden_first_sheet() -> None:
+    wb = xlwt.Workbook()
+    lookup = wb.add_sheet("Lookup")
+    lookup.write(0, 0, "internal")
+    lookup.visibility = 1
+    data = wb.add_sheet("Data")
+    data.write(0, 0, "Name")
+    data.write(1, 0, "Ada")
+    wb.active_sheet = 1  # Excel refuses to open a workbook whose active tab is hidden
+    save(wb, "hidden-first-sheet.xls")
+
+
 if __name__ == "__main__":
     print("Generating fixtures:")
     date_systems()
@@ -96,4 +111,5 @@ if __name__ == "__main__":
     unicode_text()
     numbers()
     large_grid()
+    hidden_first_sheet()
     print("Done.")
