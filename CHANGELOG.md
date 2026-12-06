@@ -1,5 +1,11 @@
 # xls-reader
 
+## 0.9.0
+
+### Minor Changes
+
+- [#71](https://github.com/zanlucathiago/xls-reader/pull/71) [`0ec0d11`](https://github.com/zanlucathiago/xls-reader/commit/0ec0d11b9360c20bd05aee7a2ceaa0963b440576) Thanks [@zanlucathiago](https://github.com/zanlucathiago)! - `sheetToObjects` gains two opt-in options. `skipBlankRows: true` drops rows whose cells are all `null` or whitespace-only text. `duplicateHeaders: "suffix"` keeps every column when a header repeats, renaming the repeats `Id_2`, `Id_3`, … instead of letting the rightmost column overwrite the others. Defaults are unchanged.
+
 ## 0.8.0
 
 ### Minor Changes
