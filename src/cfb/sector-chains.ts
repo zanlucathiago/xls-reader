@@ -12,11 +12,29 @@ function sectorOffset(id: number, sectorSize: number): number {
   return (id + 1) * sectorSize;
 }
 
+/**
+ * How many whole-or-partial sectors follow the header in the file: valid sector
+ * ids are 0..count-1. Every chain and the FAT itself are capped by this, because
+ * the FAT is attacker-controlled and can describe sectors the file doesn't have
+ * — sizing buffers by those claims let a ~400 KB file allocate hundreds of MB
+ * (GHSA-29jh-wp5p-965w).
+ *
+ * @example fileSectorCount(bytes, 512) // 3 for a 2048-byte v3 file
+ */
+export function fileSectorCount(bytes: Uint8Array, sectorSize: number): number {
+  return Math.max(0, Math.ceil(bytes.length / sectorSize) - 1);
+}
+
 // Reassembles the full FAT (File Allocation Table): a flat array where FAT[i] is
 // the next sector after sector i, or ENDOFCHAIN. Built by concatenating every
 // sector the DIFAT points to.
 export function buildFat(bytes: Uint8Array, header: CfbHeader): number[] {
-  const fatSectorIds = collectFatSectorIds(bytes, header);
+  // A real FAT can't need more sectors than the file has; repeated or excess ids
+  // would otherwise inflate the FAT array far beyond the input size.
+  const fatSectorIds = collectFatSectorIds(bytes, header).slice(
+    0,
+    fileSectorCount(bytes, header.sectorSize),
+  );
   const fat: number[] = [];
   const perSector = header.sectorSize / 4;
   for (const id of fatSectorIds) {
@@ -53,12 +71,15 @@ function collectFatSectorIds(bytes: Uint8Array, header: CfbHeader): number[] {
 }
 
 // Walks a sector chain from `start` through the FAT, returning the sector ids in
-// order. Guards against cycles in a corrupt FAT.
-export function followChain(fat: readonly number[], start: number): number[] {
+// order. Guards against cycles in a corrupt FAT, and stops at the first id that
+// isn't a sector actually present (`sectorLimit`, see fileSectorCount) so a
+// crafted FAT can't describe a chain longer than the file.
+export function followChain(fat: readonly number[], start: number, sectorLimit: number): number[] {
   const chain: number[] = [];
   const seen = new Set<number>();
+  const limit = Math.min(fat.length, sectorLimit);
   let current = start;
-  while (current !== ENDOFCHAIN && current < fat.length && !seen.has(current)) {
+  while (current !== ENDOFCHAIN && current < limit && !seen.has(current)) {
     seen.add(current);
     chain.push(current);
     current = fat[current] ?? ENDOFCHAIN;
@@ -66,18 +87,28 @@ export function followChain(fat: readonly number[], start: number): number[] {
   return chain;
 }
 
-// Concatenates the bytes of a sector chain, then trims to `size`. Used for both
-// the directory and any regular (non-mini) stream.
+/**
+ * Concatenates the bytes of a sector chain, up to `size`. Used for the
+ * directory, the mini-FAT and regular (non-mini) streams; also for mini streams
+ * with the mini-stream container as `bytes` and `firstSectorAt = 0`. Allocates
+ * at most `min(size, chain length × sectorSize)` — never the declared size alone
+ * (a u32 from the file) nor a full chain past `size`.
+ *
+ * @example readChainBytes(bytes, [3, 4], 512, 700) // 700 bytes from sectors 3, 4
+ */
 export function readChainBytes(
   bytes: Uint8Array,
   chain: readonly number[],
   sectorSize: number,
   size: number,
+  firstSectorAt = sectorSize,
 ): Uint8Array {
-  const out = new Uint8Array(chain.length * sectorSize);
+  const out = new Uint8Array(Math.max(0, Math.min(size, chain.length * sectorSize)));
   chain.forEach((id, index) => {
-    const start = sectorOffset(id, sectorSize);
-    out.set(bytes.subarray(start, start + sectorSize), index * sectorSize);
+    const at = index * sectorSize;
+    if (at >= out.length) return;
+    const start = firstSectorAt + id * sectorSize;
+    out.set(bytes.subarray(start, start + Math.min(sectorSize, out.length - at)), at);
   });
-  return out.subarray(0, size);
+  return out;
 }

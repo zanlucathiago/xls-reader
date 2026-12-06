@@ -70,6 +70,32 @@ const hugeColumn = new Uint8Array(
   readFileSync(new URL("./fixtures/corrupt-huge-column.xls", import.meta.url)),
 );
 
+// Vector 4 (GHSA-29jh-wp5p-965w): a v4 file (4096-byte sectors) whose FAT is one
+// long sequential chain i -> i+1 running far past the sectors in the file. The
+// directory chain used to follow it and allocate chain × 4096 bytes — ~1000x the
+// input — before anything was validated.
+function chainBomb(fatSectors: number): Uint8Array {
+  const sector = 4096;
+  const b = new Uint8Array(sector * (1 + fatSectors));
+  b.set(SIGNATURE, 0);
+  writeU16(b, 24, 0x3e);
+  writeU16(b, 26, 4); // major version 4
+  writeU16(b, 28, 0xfffe);
+  writeU16(b, 30, 12); // sector shift → 4096
+  writeU16(b, 32, 6);
+  writeU32(b, 44, fatSectors);
+  writeU32(b, 48, fatSectors); // firstDirSector: right after the FAT sectors
+  writeU32(b, 56, 4096);
+  writeU32(b, 60, 0xfffffffe);
+  writeU32(b, 68, 0xfffffffe);
+  for (let i = 0; i < 109; i++) writeU32(b, 76 + i * 4, i < fatSectors ? i : 0xffffffff);
+  const entries = fatSectors * (sector / 4);
+  for (let i = 0; i < entries; i++) {
+    writeU32(b, sector + i * 4, i + 1 < entries ? i + 1 : 0xfffffffe);
+  }
+  return b;
+}
+
 describe("OOM / crash repro (parser-robustness)", () => {
   // Each vector must fail cleanly as XlsError, never a raw crash or OOM. The heap
   // assertion on the DIFAT bomb proves the cycle guard actually caps growth.
@@ -86,6 +112,14 @@ describe("OOM / crash repro (parser-robustness)", () => {
 
   it("vector 2: invalid sector shift 30 (huge size) fails cleanly", () => {
     expect(classify(badSectorShift(30))).toBe("xls-error");
+  });
+
+  it("vector 4: a FAT chain past the end of the file does not amplify memory", () => {
+    const bomb = chainBomb(100); // ~404 KB; used to allocate ~400 MB
+    const before = process.memoryUsage().arrayBuffers;
+    expect(classify(bomb)).toBe("xls-error");
+    const grewMB = (process.memoryUsage().arrayBuffers - before) / 1024 / 1024;
+    expect(grewMB).toBeLessThan(50);
   });
 
   it("vector 3: out-of-range cell column does not allocate a giant grid", () => {
