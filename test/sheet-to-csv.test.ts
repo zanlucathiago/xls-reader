@@ -9,7 +9,13 @@ function sheetFrom(rows: Cell[][]): Sheet {
 
 describe("sheetToCsv", () => {
   it("joins rows and columns with the default comma and newline", () => {
-    const csv = sheetToCsv(sheetFrom([["Name", "Age"], ["Ada", 36], ["Alan", 41]]));
+    const csv = sheetToCsv(
+      sheetFrom([
+        ["Name", "Age"],
+        ["Ada", 36],
+        ["Alan", 41],
+      ]),
+    );
     expect(csv).toBe("Name,Age\nAda,36\nAlan,41");
   });
 
@@ -23,12 +29,25 @@ describe("sheetToCsv", () => {
     expect(csv).toBe("2024-04-02T00:00:00.000Z,#DIV/0!");
   });
 
+  it("renders Date in the compact dateFormat when asked", () => {
+    const csv = sheetToCsv(sheetFrom([[new Date(Date.UTC(2024, 3, 2))]]), {
+      dateFormat: "compact",
+    });
+    expect(csv).toBe("2024-04-02");
+  });
+
   it("renders a blank cell as an empty field and keeps false/0 verbatim", () => {
     expect(sheetToCsv(sheetFrom([[null, false, 0]]))).toBe(",false,0");
   });
 
   it("honors a custom delimiter and end-of-line", () => {
-    const csv = sheetToCsv(sheetFrom([["a", "b"], ["c", "d"]]), { delimiter: ";", eol: "\r\n" });
+    const csv = sheetToCsv(
+      sheetFrom([
+        ["a", "b"],
+        ["c", "d"],
+      ]),
+      { delimiter: ";", eol: "\r\n" },
+    );
     expect(csv).toBe("a;b\r\nc;d");
   });
 

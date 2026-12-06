@@ -169,12 +169,12 @@ Transforma as linhas de uma planilha em objetos com chaves vindas de uma linha
 de cabeçalho (a primeira, por padrão). Colunas com cabeçalho vazio são ignoradas
 e linhas curtas são preenchidas com `null`.
 
-### `sheetToCsv(sheet: Sheet, options?: { delimiter?: string; eol?: string }): string`
+### `sheetToCsv(sheet: Sheet, options?: { delimiter?: string; eol?: string; dateFormat?: "iso" | "compact" }): string`
 
-Serializa uma planilha para uma string CSV com aspas no padrão RFC-4180. Um
-`Date` vira uma string ISO-8601 em UTC, um `CellError` vira o seu código (ex.:
-`#DIV/0!`) e uma célula em branco vira um campo vazio. `delimiter` é `,` por
-padrão e `eol` é `\n` (use `\r\n` para o formato do Excel).
+Serializa uma planilha para uma string CSV com aspas no padrão RFC-4180. Cada
+célula é convertida com `cellToString` (abaixo), então `dateFormat` funciona do
+mesmo jeito. `delimiter` é `,` por padrão e `eol` é `\n` (use `\r\n` para o
+formato do Excel).
 
 ```ts
 import { readFirstSheet, sheetToCsv } from "xls-reader";
@@ -182,6 +182,22 @@ import { readFirstSheet, sheetToCsv } from "xls-reader";
 const sheet = readFirstSheet(bytes);
 const csv = sheet ? sheetToCsv(sheet) : "";
 // "Name,Age\nAda,36\nAlan,41"
+```
+
+### `cellToString(cell: Cell, options?: { dateFormat?: "iso" | "compact" }): string`
+
+Uma célula como texto, do mesmo jeito que o `sheetToCsv` escreve: uma célula em
+branco vira `""`, um `CellError` vira o seu código (ex.: `#DIV/0!`) e um `Date`
+vira texto em UTC. `dateFormat: "iso"` (o padrão) é o `Date.toISOString()`;
+`"compact"` dá `2024-04-02` para uma data à meia-noite UTC e
+`2024-04-02T09:30:15Z` nos outros casos.
+
+```ts
+import { cellToString, readFirstSheet } from "xls-reader";
+
+const rows = readFirstSheet(bytes)?.rows ?? [];
+const text = rows.map((row) => row.map((cell) => cellToString(cell, { dateFormat: "compact" })));
+// [["Name", "Born"], ["Ada", "1815-12-10"]]
 ```
 
 ### `excelSerialToDate(serial: number, date1904: boolean): Date`
