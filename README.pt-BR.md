@@ -163,11 +163,22 @@ Faz o parsing do workbook inteiro. Lança `XlsError` se os bytes não forem um
 
 A primeira planilha, para o caso de uma única aba.
 
-### `sheetToObjects(sheet: Sheet, options?: { headerRow?: number }): RowObject[]`
+### `sheetToObjects(sheet: Sheet, options?: SheetToObjectsOptions): RowObject[]`
 
 Transforma as linhas de uma planilha em objetos com chaves vindas de uma linha
 de cabeçalho (a primeira, por padrão). Colunas com cabeçalho vazio são ignoradas
 e linhas curtas são preenchidas com `null`.
+
+| Opção              | Padrão        | O que faz                                                                                                          |
+| ------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `headerRow`        | `0`           | Linha (começando em 0) com as chaves; as linhas acima dela são ignoradas.                                          |
+| `skipBlankRows`    | `false`       | Descarta linhas em que todas as células são `null` ou texto só com espaços.                                        |
+| `duplicateHeaders` | `"overwrite"` | `"overwrite"`: um cabeçalho repetido fica com a coluna mais à direita. `"suffix"`: renomeia para `Id_2`, `Id_3`, … |
+
+```ts
+const rows = sheetToObjects(sheet, { skipBlankRows: true, duplicateHeaders: "suffix" });
+// cabeçalho ["Id", "Name", "Id"] → [{ Id: 1, Name: "Ada", Id_2: 7 }, …]
+```
 
 ### `sheetToCsv(sheet: Sheet, options?: { delimiter?: string; eol?: string; dateFormat?: "iso" | "compact" }): string`
 
