@@ -43,7 +43,7 @@ jobs:
       # A push to main with no pending changeset AND the current version already
       # on npm is a routine merge (Dependabot, docs, chore) — nothing to release.
       # Without this guard, changesets/action still runs `publish`, which tries to
-      # re-publish the current version; changesets 2.31.0 then crashes parsing
+      # re-publish the current version; changesets 2.31.0 crashed parsing
       # npm's "already published" response instead of no-opping. See failed run
       # #27 (2026-07-13), triggered by the Dependabot merge in #39.
       - name: Anything to release?
@@ -59,11 +59,14 @@ jobs:
           fi
       - name: Create release PR or publish to npm
         if: steps.release_needed.outputs.run == 'true'
-        uses: changesets/action@v1
+        # v2 renamed every input and reads the token only from `github-token`
+        # (the GITHUB_TOKEN env var is ignored). It detects what was published via
+        # the CHANGESETS_OUTPUT file it exports; `pnpm run release` inherits that
+        # env, so keep the publish script a plain `changeset publish`.
+        uses: changesets/action@v2
         with:
-          version: pnpm run version-packages
-          publish: pnpm run release
-          commit: "chore: release"
-          title: "chore: release"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          version-script: pnpm run version-packages
+          publish-script: pnpm run release
+          commit-message: "chore: release"
+          pr-title: "chore: release"
+          github-token: ${{ secrets.GITHUB_TOKEN }}
