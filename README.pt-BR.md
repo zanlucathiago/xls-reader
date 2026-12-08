@@ -39,6 +39,7 @@ npm install xls-reader
 - [Suportado](#suportado)
 - [Limitações](#limitações)
 - [FAQ](#faq)
+- [Versionamento](#versionamento)
 - [Contribuindo](#contribuindo)
 
 ## Por que isso existe
@@ -342,6 +343,18 @@ Veja [Converter um .xls para JSON](#converter-um-xls-para-json) acima — chame
 
 Sim. Ele só usa `Uint8Array` / `DataView`, então passe um `ArrayBuffer` (ex.: de
 um `<input>` de arquivo ou `fetch`) direto para o `readXls`.
+
+## Versionamento
+
+Desde a 1.0.0, a API pública (tudo o que é exportado de `xls-reader`, mais as
+flags do CLI) segue o [semver](https://semver.org): features novas chegam em
+versões minor e qualquer mudança incompatível espera uma major. Dependa de
+`^1.0.0` e você recebe correções e features conforme forem lançadas.
+
+Vindo da `0.x`? A 1.0.0 tem a mesma API da 0.11.0, então troque a faixa no
+`package.json` para `^1.0.0` e reinstale — sem mudar código. Uma faixa `^0.7.0`
+nunca pega a 0.8 ou posteriores (o npm trata cada minor da 0.x como
+incompatível), por isso é preciso atualizar a faixa uma vez.
 
 ## Contribuindo
 

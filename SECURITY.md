@@ -10,13 +10,14 @@ as the rest of your dependency tree.
 
 ## Supported versions
 
-Only the latest published `0.x` release receives security fixes while the API
-stabilizes toward `1.0`.
+Security fixes go into the latest `1.x` release. `0.x` is no longer supported:
+every fix so far is already in `0.7.4` and later, and moving from `0.x` to
+`^1.0.0` needs no code changes (see the README's Versioning section).
 
 | Version | Supported |
 | ------- | --------- |
-| latest  | ✅        |
-| older   | ❌        |
+| 1.x     | ✅        |
+| < 1.0.0 | ❌        |
 
 ## Reporting a vulnerability
 
