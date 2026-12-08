@@ -38,6 +38,7 @@ npm install xls-reader
 - [Supported](#supported)
 - [Limitations](#limitations)
 - [FAQ](#faq)
+- [Versioning](#versioning)
 - [Contributing](#contributing)
 
 ## Why this exists
@@ -327,6 +328,18 @@ See [Convert an .xls to JSON](#convert-an-xls-to-json) above — call
 
 Yes. It only uses `Uint8Array` / `DataView`, so pass an `ArrayBuffer` (e.g. from
 a file `<input>` or `fetch`) straight to `readXls`.
+
+## Versioning
+
+Since 1.0.0 the public API (everything exported from `xls-reader`, plus the CLI
+flags) follows [semver](https://semver.org): new features arrive in minor
+releases and anything breaking waits for a major. Depend on `^1.0.0` and you get
+fixes and features as they ship.
+
+Coming from `0.x`? 1.0.0 has the same API as 0.11.0, so change the range in
+`package.json` to `^1.0.0` and reinstall — no code changes. A `^0.7.0` range
+never picks up 0.8 or later (npm treats each 0.x minor as breaking), which is
+why updating the range is needed once.
 
 ## Contributing
 
