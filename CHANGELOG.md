@@ -1,5 +1,11 @@
 # xls-reader
 
+## 1.2.0
+
+### Minor Changes
+
+- [#85](https://github.com/zanlucathiago/xls-reader/pull/85) [`ade6b80`](https://github.com/zanlucathiago/xls-reader/commit/ade6b80c96287839d232bd3c8cb45f0d6b90e3e6) Thanks [@zanlucathiago](https://github.com/zanlucathiago)! - Make `isXls` and `readXls` agree on Excel 5.0/95 files. Both now check the BIFF version in the workbook stream's first record instead of trusting the stream name. An Excel 5.0/95 (BIFF5/BIFF7) or older workbook makes `isXls` return `false` (it used to return `true` for any `Book` stream), and makes `readXls` throw `XlsError` with a new `reason: "unsupported-version"` instead of a garbled read or a misleading `"corrupt"` error. BIFF8 content in a stream named `Book` is still read. If you switch exhaustively over `XlsErrorReason`, add a case for `"unsupported-version"`.
+
 ## 1.1.0
 
 ### Minor Changes
