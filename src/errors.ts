@@ -8,8 +8,11 @@
 //   library can't decrypt. Excel also encrypts "read-only recommended" files
 //   with its built-in default password, so these show up without anyone
 //   having typed a password.
+// - "unsupported-version": an Excel workbook older than BIFF8, such as an
+//   Excel 5.0/95 (BIFF5/BIFF7) file; re-saving it as Excel 97-2003 fixes it.
 // - "invalid-option": a bad argument passed to this library (or its CLI).
-export type XlsErrorReason = "not-ole2" | "not-xls" | "corrupt" | "encrypted" | "invalid-option";
+export type XlsErrorReason =
+  "not-ole2" | "not-xls" | "corrupt" | "encrypted" | "unsupported-version" | "invalid-option";
 
 /**
  * Thrown when the input isn't a readable BIFF8 .xls file, or when an option is

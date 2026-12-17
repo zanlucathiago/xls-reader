@@ -1,5 +1,6 @@
+import { BOF_PEEK_BYTES, olderBiffVersion } from "./biff/biff-version";
 import { parseWorkbook } from "./biff/parse-workbook";
-import { openCompoundFile } from "./cfb/compound-file";
+import { openCompoundFile, type CompoundFile } from "./cfb/compound-file";
 import { XlsError } from "./errors";
 import type { Sheet, Workbook } from "./types";
 
@@ -12,14 +13,32 @@ import type { Sheet, Workbook } from "./types";
 //   wb.sheets[1].rows.forEach((row) => console.log(row));
 export function readXls(data: ArrayBuffer | Uint8Array): Workbook {
   const cfb = openCompoundFile(toBytes(data));
-  const stream = cfb.readStream("Workbook") ?? cfb.readStream("Book");
+  const stream = workbookStream(cfb);
   if (!stream) {
     throw new XlsError(
       "No 'Workbook' or 'Book' stream in the OLE2 file — not a BIFF .xls workbook",
       "not-xls",
     );
   }
+  assertBiff8(stream);
   return parseWorkbook(stream);
+}
+
+// Excel 97+ writes "Workbook"; Excel 5.0/95 wrote "Book". Dual-format files
+// carry both, so prefer "Workbook". The version check below, not the stream
+// name, decides whether we can decode it.
+function workbookStream(cfb: CompoundFile, maxBytes?: number): Uint8Array | undefined {
+  return cfb.readStream("Workbook", maxBytes) ?? cfb.readStream("Book", maxBytes);
+}
+
+function assertBiff8(stream: Uint8Array): void {
+  const older = olderBiffVersion(stream);
+  if (older === undefined) return;
+  throw new XlsError(
+    `Unsupported .xls version: the workbook is ${older} (Excel 95 or older), but only ` +
+      `BIFF8 (Excel 97-2003) is supported; re-save it as an Excel 97-2003 workbook`,
+    "unsupported-version",
+  );
 }
 
 // Options for `readFirstSheet`. `visibleOnly` skips hidden and very-hidden
@@ -47,9 +66,10 @@ export function readFirstSheet(
 
 /**
  * A cheap check for "is this an .xls I can read?": true when the bytes are an
- * OLE2 compound file holding an Excel `Workbook` (or BIFF5 `Book`) stream. It
- * reads only the container's header and directory, never the cells, so use it
- * to reject an upload early; `readXls` can still throw a "corrupt" XlsError on
+ * OLE2 compound file whose `Workbook` (or `Book`) stream is BIFF8, so older
+ * Excel 5.0/95 files are false, as `readXls` rejects them. It reads only the
+ * container's directory and the stream's first record, never the cells, so use
+ * it to reject an upload early; `readXls` can still throw a "corrupt" XlsError on
  * a damaged workbook, or an "encrypted" one on a password-protected workbook.
  * Never throws for bad input.
  *
@@ -59,7 +79,8 @@ export function readFirstSheet(
 export function isXls(data: ArrayBuffer | Uint8Array): boolean {
   try {
     const cfb = openCompoundFile(toBytes(data));
-    return cfb.hasStream("Workbook") || cfb.hasStream("Book");
+    const head = workbookStream(cfb, BOF_PEEK_BYTES);
+    return head !== undefined && olderBiffVersion(head) === undefined;
   } catch (error) {
     if (error instanceof XlsError) return false;
     throw error;
