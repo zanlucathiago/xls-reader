@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { XlsError } from "../src/errors";
+import { assertGridBudget, gridExtent, toGrid } from "../src/biff/sheet-grid";
+
+const FULL_SHEET = { rows: 65536, cols: 256 };
+
+describe("gridExtent", () => {
+  it("is empty for a sheet with no cells", () => {
+    expect(gridExtent([])).toEqual({ rows: 0, cols: 0 });
+  });
+
+  it("spans the last used row and column", () => {
+    const cells = [
+      { row: 2, col: 0, value: 1 },
+      { row: 0, col: 4, value: 2 },
+    ];
+    expect(gridExtent(cells)).toEqual({ rows: 3, cols: 5 });
+  });
+
+  it("rejects a column past the BIFF8 limit", () => {
+    expect(() => gridExtent([{ row: 0, col: 256, value: 1 }])).toThrow(XlsError);
+  });
+});
+
+describe("assertGridBudget", () => {
+  it("allows one full BIFF8 sheet from a tiny stream", () => {
+    expect(() => assertGridBudget([FULL_SHEET], 100)).not.toThrow();
+  });
+
+  it("rejects a second full sheet the stream is too small to justify", () => {
+    expect(() => assertGridBudget([FULL_SHEET, FULL_SHEET], 100)).toThrow(
+      /need 33554432 grid cells, but a 100-byte Workbook stream supports at most 16778816/,
+    );
+  });
+
+  it("grows with the stream size", () => {
+    const streamBytes = (65536 * 256) / 16;
+    expect(() => assertGridBudget([FULL_SHEET, FULL_SHEET], streamBytes)).not.toThrow();
+  });
+});
+
+describe("toGrid", () => {
+  it("places cells and pads the rest with null", () => {
+    const cells = [{ row: 1, col: 1, value: "x" }];
+    expect(toGrid(cells, { rows: 2, cols: 2 })).toEqual([
+      [null, null],
+      [null, "x"],
+    ]);
+  });
+});

@@ -1,5 +1,3 @@
-import { XlsError } from "../errors";
-import type { Cell, Sheet } from "../types";
 import {
   decodeBlank,
   decodeBoolErr,
@@ -35,16 +33,16 @@ const DECODERS: ReadonlyMap<number, Decoder> = new Map([
 ]);
 
 // Decodes one worksheet: walk its records (from its BOF to EOF) into positioned
-// cells, then pack them into a dense, null-padded grid.
-export function decodeSheet(
+// cells. Packing them into a grid is left to the caller, which first checks the
+// whole workbook's grid size (see sheet-grid.ts).
+export function decodeSheetCells(
   records: readonly BiffRecord[],
   boundSheet: BoundSheet,
   offsetToIndex: ReadonlyMap<number, number>,
   globals: WorkbookGlobals,
-): Sheet {
+): PositionedCell[] {
   const ctx: CellContext = { sharedStrings: globals.sharedStrings, numeric: globals.numeric };
-  const cells = collectCells(records, offsetToIndex.get(boundSheet.offset), ctx);
-  return { name: boundSheet.name, visibility: boundSheet.visibility, rows: toGrid(cells) };
+  return collectCells(records, offsetToIndex.get(boundSheet.offset), ctx);
 }
 
 function collectCells(
@@ -98,35 +96,4 @@ function appendFormula(
     return null;
   }
   return { row: result.row, col: result.col };
-}
-
-// BIFF8 grid limits ([MS-XLS]): a worksheet is at most 65536 rows × 256 columns.
-// A cell position outside these means the record is corrupt — and an unchecked
-// column especially is dangerous, since the dense grid below is sized to the max
-// column, so a bogus col (e.g. 6400) would allocate a ~hundreds-of-MB grid from a
-// tiny file. Reject rather than crash.
-const MAX_ROW = 65535;
-const MAX_COL = 255;
-
-// Packs sparse positioned cells into a dense grid, padding gaps with null so
-// every row has the same length (the sheet's last used column + 1).
-function toGrid(cells: readonly PositionedCell[]): Cell[][] {
-  if (cells.length === 0) return [];
-  const maxRow = cells.reduce((max, cell) => Math.max(max, cell.row), 0);
-  const maxCol = cells.reduce((max, cell) => Math.max(max, cell.col), 0);
-  if (maxRow > MAX_ROW || maxCol > MAX_COL) {
-    throw new XlsError(
-      `Corrupt sheet: cell position (row ${maxRow}, col ${maxCol}) exceeds the BIFF8 ` +
-        `limit of ${MAX_ROW + 1} rows × ${MAX_COL + 1} columns`,
-      "corrupt",
-    );
-  }
-  const rows: Cell[][] = Array.from({ length: maxRow + 1 }, () =>
-    new Array<Cell>(maxCol + 1).fill(null),
-  );
-  for (const cell of cells) {
-    const row = rows[cell.row];
-    if (row) row[cell.col] = cell.value;
-  }
-  return rows;
 }
