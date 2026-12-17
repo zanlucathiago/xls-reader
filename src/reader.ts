@@ -50,7 +50,8 @@ export function readFirstSheet(
  * OLE2 compound file holding an Excel `Workbook` (or BIFF5 `Book`) stream. It
  * reads only the container's header and directory, never the cells, so use it
  * to reject an upload early; `readXls` can still throw a "corrupt" XlsError on
- * a damaged workbook. Never throws for bad input.
+ * a damaged workbook, or an "encrypted" one on a password-protected workbook.
+ * Never throws for bad input.
  *
  * @example
  *   if (!isXls(bytes)) return reply(415, "Please upload an Excel 97-2003 .xls file");

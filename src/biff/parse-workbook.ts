@@ -1,6 +1,7 @@
 import { XlsError } from "../errors";
 import type { Workbook } from "../types";
-import { readRecords } from "./record-stream";
+import { readRecords, type BiffRecord } from "./record-stream";
+import { RecordType } from "./record-types";
 import { decodeSheetCells } from "./sheet-decoder";
 import { assertGridBudget, gridExtent, toGrid } from "./sheet-grid";
 import { parseGlobals, type BoundSheet } from "./workbook-globals";
@@ -13,6 +14,7 @@ import { parseGlobals, type BoundSheet } from "./workbook-globals";
 // checked against the stream size before any grid is allocated.
 export function parseWorkbook(stream: Uint8Array): Workbook {
   const records = readRecords(stream);
+  assertNotEncrypted(records);
   const globals = parseGlobals(records);
   const offsetToIndex = new Map(records.map((record, index) => [record.offset, index]));
   const worksheets = globals.boundSheets.filter((sheet) => sheet.isWorksheet);
@@ -44,5 +46,22 @@ function assertDistinctSheetOffsets(sheets: readonly BoundSheet[]): void {
       );
     }
     seen.add(sheet.offset);
+  }
+}
+
+// An encrypted workbook keeps its record headers in the clear but scrambles
+// every record body after FILEPASS ([MS-XLS] 2.2.10), which sits in the globals
+// substream. Without this check those bodies decode as garbage and surface as a
+// misleading "corrupt" error, or worse, as wrong values.
+function assertNotEncrypted(records: readonly BiffRecord[]): void {
+  for (const record of records) {
+    if (record.type === RecordType.EOF) return;
+    if (record.type === RecordType.FILEPASS) {
+      throw new XlsError(
+        "Encrypted workbook: the .xls is password-protected (FILEPASS record at offset " +
+          `${record.offset}); save it without a password in Excel and try again`,
+        "encrypted",
+      );
+    }
   }
 }

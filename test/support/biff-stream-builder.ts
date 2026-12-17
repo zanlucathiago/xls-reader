@@ -6,6 +6,7 @@
 const BOF = 0x0809;
 const EOF = 0x000a;
 const BOUNDSHEET8 = 0x0085;
+const FILEPASS = 0x002f;
 const NUMBER = 0x0203;
 
 export interface FakeNumberCell {
@@ -22,6 +23,12 @@ interface SheetEntry {
 
 export class BiffStreamBuilder {
   private readonly entries: SheetEntry[] = [];
+  private filePass = false;
+
+  // Marks the workbook as encrypted with an RC4 FILEPASS record after the BOF.
+  encrypt(): void {
+    this.filePass = true;
+  }
 
   // Adds a worksheet with its own substream; returns its index for aliasing.
   addSheet(name: string, cells: readonly FakeNumberCell[]): number {
@@ -35,12 +42,15 @@ export class BiffStreamBuilder {
   }
 
   build(): Uint8Array {
-    const globalsLength = 20 + this.entries.reduce((n, e) => n + 12 + e.name.length, 0) + 4;
+    const filePassBytes = this.filePass ? [...record(FILEPASS, [0x01, 0x00])] : [];
+    const globalsLength =
+      20 + filePassBytes.length + this.entries.reduce((n, e) => n + 12 + e.name.length, 0) + 4;
     const substreams = this.entries.map((e) => (e.aliasOf === undefined ? sheetBytes(e) : null));
     const offsets = substreamOffsets(substreams, globalsLength);
     const resolved = this.entries.map((e, i) => offsets[e.aliasOf ?? i] ?? 0);
     const globals = [
       record(BOF, bofBody(0x0005)),
+      filePassBytes,
       ...this.entries.map((e, i) => record(BOUNDSHEET8, boundSheetBody(resolved[i] ?? 0, e.name))),
       record(EOF, []),
     ];

@@ -123,7 +123,8 @@ try {
 } catch (err) {
   if (!(err instanceof XlsError)) throw err;
   // err.reason: "not-ole2" (ex.: um .xlsx, CSV ou HTML com nome .xls), "not-xls"
-  // (um arquivo OLE2 como um .doc), "corrupt" (danificado/truncado), "invalid-option"
+  // (um arquivo OLE2 como um .doc), "corrupt" (danificado/truncado), "encrypted"
+  // (protegido por senha), "invalid-option"
   console.error(err.reason, err.message);
 }
 ```
@@ -234,7 +235,7 @@ type Cell = string | number | boolean | Date | CellError | null;
 
 // Lançado para entrada ilegível ou opção inválida; `reason` é um código estável.
 class XlsError extends Error {
-  readonly reason: "not-ole2" | "not-xls" | "corrupt" | "invalid-option";
+  readonly reason: "not-ole2" | "not-xls" | "corrupt" | "encrypted" | "invalid-option";
 }
 
 // Um valor de erro do Excel, ex.: new CellError("#DIV/0!"). `.code` é o texto do erro.
@@ -302,7 +303,8 @@ valores de um `.xls` legado.
 - Apenas BIFF8 (Excel 97+). Não lê os bem mais antigos BIFF5/BIFF2, nem os
   arquivos HTML/XML que algumas ferramentas rotulam erradamente como `.xls`
   (confira os magic bytes).
-- Workbooks criptografados não são suportados.
+- Workbooks criptografados (protegidos por senha) não são suportados; eles lançam
+  um `XlsError` com `reason: "encrypted"`.
 - Datas anteriores a 1900-03-01 no sistema 1900 ficam com um dia de diferença
   (o bug histórico de ano bissexto do Excel); dados do mundo real não são
   afetados.

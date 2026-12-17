@@ -19,6 +19,19 @@ function withoutWorkbookStream(bytes: Uint8Array): Uint8Array {
   return copy;
 }
 
+// sample.xls with the record right after the globals BOF retyped as FILEPASS,
+// the marker Excel writes into a password-protected workbook. The container and
+// every record header stay valid, as they do in a real encrypted file.
+function withFilePassRecord(bytes: Uint8Array): Uint8Array {
+  const copy = bytes.slice();
+  const globalsBof = Buffer.from([0x09, 0x08, 0x10, 0x00, 0x00, 0x06, 0x05, 0x00]);
+  const at = Buffer.from(copy).indexOf(globalsBof);
+  if (at < 0) throw new Error("fixture has no BIFF8 globals BOF record to follow");
+  copy[at + 20] = 0x2f; // the next record header starts after BOF's 4 + 16 bytes
+  copy[at + 21] = 0x00;
+  return copy;
+}
+
 // Runs `read` and returns the XlsError's reason; fails if it doesn't throw one.
 function reasonOf(read: () => unknown): XlsErrorReason {
   try {
@@ -47,6 +60,12 @@ describe("XlsError.reason", () => {
     header.set(OLE2_MAGIC);
     expect(reasonOf(() => readXls(header))).toBe("corrupt");
     expect(reasonOf(() => readXls(fixture("corrupt-huge-column.xls")))).toBe("corrupt");
+  });
+
+  it("is encrypted for a password-protected workbook", () => {
+    const encrypted = withFilePassRecord(sample);
+    expect(reasonOf(() => readXls(encrypted))).toBe("encrypted");
+    expect(() => readXls(encrypted)).toThrow(/password-protected/);
   });
 
   it("is invalid-option for a bad argument", () => {
