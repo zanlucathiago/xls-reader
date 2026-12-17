@@ -1,5 +1,11 @@
 # xls-reader
 
+## 1.1.0
+
+### Minor Changes
+
+- [#83](https://github.com/zanlucathiago/xls-reader/pull/83) [`2d10bbf`](https://github.com/zanlucathiago/xls-reader/commit/2d10bbff5460600b32ef4245bcab38f5d7a685df) Thanks [@zanlucathiago](https://github.com/zanlucathiago)! - Add an `"encrypted"` reason to `XlsError`. A password-protected .xls (one with a FILEPASS record) now throws `XlsError` with `reason: "encrypted"` and a message saying so, instead of a misleading `"corrupt"` error from decoding its scrambled records. If you switch exhaustively over `XlsErrorReason`, add a case for it.
+
 ## 1.0.1
 
 ### Patch Changes
