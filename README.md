@@ -120,7 +120,8 @@ try {
 } catch (err) {
   if (!(err instanceof XlsError)) throw err;
   // err.reason: "not-ole2" (e.g. an .xlsx, CSV or HTML named .xls), "not-xls"
-  // (an OLE2 file like a .doc), "corrupt" (damaged/truncated), "invalid-option"
+  // (an OLE2 file like a .doc), "corrupt" (damaged/truncated), "encrypted"
+  // (password-protected), "invalid-option"
   console.error(err.reason, err.message);
 }
 ```
@@ -224,7 +225,7 @@ type Cell = string | number | boolean | Date | CellError | null;
 
 // Thrown for unreadable input or a bad option; `reason` is a stable code.
 class XlsError extends Error {
-  readonly reason: "not-ole2" | "not-xls" | "corrupt" | "invalid-option";
+  readonly reason: "not-ole2" | "not-xls" | "corrupt" | "encrypted" | "invalid-option";
 }
 
 // An Excel error value, e.g. new CellError("#DIV/0!"). `.code` is the error text.
@@ -288,7 +289,8 @@ of a legacy `.xls`.
 - Read-only, and reads **values** — not styling, merged-cell geometry, or charts.
 - BIFF8 only (Excel 97+). It does not read the much older BIFF5/BIFF2, nor the
   HTML/XML files some tools mislabel as `.xls` (check the magic bytes).
-- Encrypted workbooks are not supported.
+- Encrypted (password-protected) workbooks are not supported; they throw an
+  `XlsError` with `reason: "encrypted"`.
 - Dates before 1900-03-01 in the 1900 system are off by one day (Excel's
   historical leap-year bug); real-world data is unaffected.
 

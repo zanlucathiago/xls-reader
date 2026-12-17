@@ -5,6 +5,7 @@ export const RecordType = {
   EOF: 0x000a, // end of a substream
   BOUNDSHEET8: 0x0085, // sheet name + byte offset of its BOF
   DATEMODE: 0x0022, // 1900 vs 1904 date system
+  FILEPASS: 0x002f, // the workbook is encrypted; records after it are ciphertext
   FORMAT: 0x041e, // a number-format string keyed by format index
   XF: 0x00e0, // cell format record; carries its format index
   SST: 0x00fc, // shared string table

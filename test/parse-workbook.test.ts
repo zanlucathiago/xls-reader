@@ -31,6 +31,13 @@ describe("parseWorkbook", () => {
     ]);
   });
 
+  it("reports an encrypted workbook before decoding its scrambled records", () => {
+    const builder = new BiffStreamBuilder();
+    builder.encrypt();
+    builder.addSheet("A", [{ row: 0, col: 0, value: 1 }]);
+    expect(reasonOf(builder.build())).toBe("encrypted");
+  });
+
   it("rejects two sheets that point at the same substream", () => {
     const builder = new BiffStreamBuilder();
     const first = builder.addSheet("A", [{ row: 0, col: 0, value: 1 }]);

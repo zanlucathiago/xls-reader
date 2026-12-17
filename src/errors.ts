@@ -4,8 +4,12 @@
 //   e.g. an .xlsx, a CSV, or an HTML page saved as .xls.
 // - "not-xls": a valid OLE2 file without an Excel workbook stream — e.g. a .doc.
 // - "corrupt": an .xls whose internal structure is damaged or truncated.
+// - "encrypted": a password-protected .xls (a FILEPASS record), which this
+//   library can't decrypt. Excel also encrypts "read-only recommended" files
+//   with its built-in default password, so these show up without anyone
+//   having typed a password.
 // - "invalid-option": a bad argument passed to this library (or its CLI).
-export type XlsErrorReason = "not-ole2" | "not-xls" | "corrupt" | "invalid-option";
+export type XlsErrorReason = "not-ole2" | "not-xls" | "corrupt" | "encrypted" | "invalid-option";
 
 /**
  * Thrown when the input isn't a readable BIFF8 .xls file, or when an option is
