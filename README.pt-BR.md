@@ -124,7 +124,8 @@ try {
   if (!(err instanceof XlsError)) throw err;
   // err.reason: "not-ole2" (ex.: um .xlsx, CSV ou HTML com nome .xls), "not-xls"
   // (um arquivo OLE2 como um .doc), "corrupt" (danificado/truncado), "encrypted"
-  // (protegido por senha), "invalid-option"
+  // (protegido por senha), "unsupported-version" (Excel 5.0/95 ou anterior),
+  // "invalid-option"
   console.error(err.reason, err.message);
 }
 ```
@@ -164,10 +165,12 @@ Faz o parsing do workbook inteiro. Lança `XlsError` se os bytes não forem um
 
 ### `isXls(data: ArrayBuffer | Uint8Array): boolean`
 
-`true` quando os bytes são um arquivo OLE2 com um stream de workbook do Excel. Lê
-só o cabeçalho e o diretório do contêiner, nunca as células, e não lança erro
-para entrada inválida. O `readXls` ainda pode lançar um erro `"corrupt"` se o
-workbook estiver danificado.
+`true` quando os bytes são um arquivo OLE2 com um stream de workbook BIFF8 (Excel
+97-2003); um arquivo mais antigo do Excel 5.0/95 dá `false`, já que o `readXls`
+não consegue lê-lo. Lê só o diretório do contêiner e o primeiro registro do
+stream, nunca as células, e não lança erro para entrada inválida. O `readXls`
+ainda pode lançar `"corrupt"` se o workbook estiver danificado, ou `"encrypted"`
+se ele for protegido por senha.
 
 ### `readFirstSheet(data, options?: { visibleOnly?: boolean }): Sheet | undefined`
 
@@ -235,7 +238,8 @@ type Cell = string | number | boolean | Date | CellError | null;
 
 // Lançado para entrada ilegível ou opção inválida; `reason` é um código estável.
 class XlsError extends Error {
-  readonly reason: "not-ole2" | "not-xls" | "corrupt" | "encrypted" | "invalid-option";
+  readonly reason:
+    "not-ole2" | "not-xls" | "corrupt" | "encrypted" | "unsupported-version" | "invalid-option";
 }
 
 // Um valor de erro do Excel, ex.: new CellError("#DIV/0!"). `.code` é o texto do erro.
@@ -300,9 +304,10 @@ valores de um `.xls` legado.
 
 - Somente leitura, e lê **valores** — não estilos, geometria de células
   mescladas ou gráficos.
-- Apenas BIFF8 (Excel 97+). Não lê os bem mais antigos BIFF5/BIFF2, nem os
-  arquivos HTML/XML que algumas ferramentas rotulam erradamente como `.xls`
-  (confira os magic bytes).
+- Apenas BIFF8 (Excel 97+). Os mais antigos BIFF5/BIFF7 (Excel 5.0/95) e
+  anteriores lançam um `XlsError` com `reason: "unsupported-version"`; salve-os
+  de novo como Excel 97-2003. Também não lê os arquivos HTML/XML que algumas
+  ferramentas rotulam erradamente como `.xls` (confira os magic bytes).
 - Workbooks criptografados (protegidos por senha) não são suportados; eles lançam
   um `XlsError` com `reason: "encrypted"`.
 - Datas anteriores a 1900-03-01 no sistema 1900 ficam com um dia de diferença

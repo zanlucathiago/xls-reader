@@ -7,9 +7,9 @@ import { buildFat, fileSectorCount, followChain, readChainBytes } from "./sector
 // its raw bytes. This is the OLE2 container layer only — it knows nothing about
 // BIFF/Excel; it just extracts streams like "Workbook".
 export interface CompoundFile {
-  readStream(name: string): Uint8Array | undefined;
-  // Whether a stream exists, without reading its sectors.
-  hasStream(name: string): boolean;
+  // A stream's bytes, or only its first `maxBytes` when given (to peek at a
+  // header without reading the whole stream).
+  readStream(name: string, maxBytes?: number): Uint8Array | undefined;
 }
 
 // Everything derived once when the file is opened, so each readStream call is a
@@ -39,15 +39,13 @@ export function openCompoundFile(bytes: Uint8Array): CompoundFile {
   };
 
   return {
-    readStream(name) {
+    readStream(name, maxBytes = Infinity) {
       const entry = directory.find((e) => e.name === name);
       if (!entry) return undefined;
+      const size = Math.min(entry.size, maxBytes);
       return entry.size < header.miniStreamCutoff
-        ? readMiniStream(file, entry)
-        : readRegularStream(file, entry);
-    },
-    hasStream(name) {
-      return directory.some((e) => e.name === name);
+        ? readMiniStream(file, entry, size)
+        : readRegularStream(file, entry, size);
     },
   };
 }
@@ -67,9 +65,9 @@ function directoryBytes(base: FileBase): Uint8Array {
 }
 
 // A stream at or above the cutoff lives directly in the main FAT sectors.
-function readRegularStream(file: OpenedFile, entry: DirectoryEntry): Uint8Array {
+function readRegularStream(file: OpenedFile, entry: DirectoryEntry, size: number): Uint8Array {
   const chain = followChain(file.fat, entry.startSector, file.sectorLimit);
-  return readChainBytes(file.bytes, chain, file.header.sectorSize, entry.size);
+  return readChainBytes(file.bytes, chain, file.header.sectorSize, size);
 }
 
 // The root entry's chain is the container that holds all small streams packed
@@ -89,11 +87,11 @@ function buildMiniFat(base: FileBase): number[] {
 
 // A stream below the cutoff is stored in mini sectors within the mini-stream
 // container, chained through the mini-FAT.
-function readMiniStream(file: OpenedFile, entry: DirectoryEntry): Uint8Array {
+function readMiniStream(file: OpenedFile, entry: DirectoryEntry, size: number): Uint8Array {
   const { miniStream, miniFat, header } = file;
   const miniSize = header.miniSectorSize;
   const chain = followChain(miniFat, entry.startSector, Math.ceil(miniStream.length / miniSize));
-  return readChainBytes(miniStream, chain, miniSize, entry.size, 0);
+  return readChainBytes(miniStream, chain, miniSize, size, 0);
 }
 
 function toU32Array(raw: Uint8Array): number[] {
