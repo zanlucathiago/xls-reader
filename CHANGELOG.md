@@ -1,5 +1,11 @@
 # xls-reader
 
+## 1.4.0
+
+### Minor Changes
+
+- [#92](https://github.com/zanlucathiago/xls-reader/pull/92) [`321a522`](https://github.com/zanlucathiago/xls-reader/commit/321a52229ab1534f4c3e57135e8be06a6f55bf65) Thanks [@zanlucathiago](https://github.com/zanlucathiago)! - Add a `maxCells` option to `readXls` and `readFirstSheet`. Every sheet comes back as a dense grid, so one cell far down and to the right can legitimately cost up to 65536 × 256 cells (~137 MB) for a single sheet. `maxCells` caps the total grid size across all sheets (rows × columns, blank padding included). Over the limit, reading throws `XlsError` with a new `reason: "too-large"` before allocating any grid. There's no limit by default, so nothing changes unless you pass it. If you switch exhaustively over `XlsErrorReason`, add a case for `"too-large"`.
+
 ## 1.3.0
 
 ### Minor Changes
