@@ -56,7 +56,7 @@ export function gridExtent(cells: readonly PositionedCell[]): GridExtent {
  *   assertGridBudget(extents, stream.length);
  */
 export function assertGridBudget(extents: readonly GridExtent[], streamBytes: number): void {
-  const slots = extents.reduce((sum, extent) => sum + extent.rows * extent.cols, 0);
+  const slots = totalGridCells(extents);
   const budget = MAX_SHEET_SLOTS + streamBytes * SLOTS_PER_STREAM_BYTE;
   if (slots <= budget) return;
   throw new XlsError(
@@ -64,6 +64,35 @@ export function assertGridBudget(extents: readonly GridExtent[], streamBytes: nu
       `Workbook stream supports at most ${budget}`,
     "corrupt",
   );
+}
+
+/**
+ * Rejects a workbook whose grids together exceed the caller's `maxCells`, so a
+ * server can cap memory per upload below what the format allows (one full
+ * BIFF8 sheet is ~137 MB). Throws a "too-large" XlsError; no limit when
+ * `maxCells` is undefined.
+ *
+ * @example
+ *   assertCellLimit(extents, 1_000_000);
+ */
+export function assertCellLimit(
+  extents: readonly GridExtent[],
+  maxCells: number | undefined,
+): void {
+  if (maxCells === undefined) return;
+  const cells = totalGridCells(extents);
+  if (cells <= maxCells) return;
+  throw new XlsError(
+    `Workbook too large: its sheets need ${cells} grid cells (rows × columns, ` +
+      `blank padding included), more than maxCells ${maxCells}`,
+    "too-large",
+  );
+}
+
+// Grid cells across all sheets: rows × columns each, blank padding included,
+// since that is what the dense grids allocate.
+function totalGridCells(extents: readonly GridExtent[]): number {
+  return extents.reduce((sum, extent) => sum + extent.rows * extent.cols, 0);
 }
 
 /**

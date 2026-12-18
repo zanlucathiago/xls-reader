@@ -3,7 +3,7 @@ import type { Workbook } from "../types";
 import { readRecords, type BiffRecord } from "./record-stream";
 import { RecordType } from "./record-types";
 import { decodeSheetCells } from "./sheet-decoder";
-import { assertGridBudget, gridExtent, toGrid } from "./sheet-grid";
+import { assertCellLimit, assertGridBudget, gridExtent, toGrid } from "./sheet-grid";
 import { parseGlobals, type BoundSheet } from "./workbook-globals";
 
 // Turns a raw Workbook/Book BIFF8 stream into a Workbook: parse the globals
@@ -11,8 +11,9 @@ import { parseGlobals, type BoundSheet } from "./workbook-globals";
 // by the byte offset of their BOF, so we index records by offset once. Chart,
 // macro, and VBA substreams are bound sheets too but hold no cells, so we skip
 // them rather than return empty phantom sheets. Every sheet's grid size is
-// checked against the stream size before any grid is allocated.
-export function parseWorkbook(stream: Uint8Array): Workbook {
+// checked against the stream size, then against the caller's limit, before any
+// grid is allocated.
+export function parseWorkbook(stream: Uint8Array, limits: WorkbookLimits = {}): Workbook {
   const records = readRecords(stream);
   assertNotEncrypted(records);
   const globals = parseGlobals(records);
@@ -24,12 +25,18 @@ export function parseWorkbook(stream: Uint8Array): Workbook {
   );
   const extents = cellsBySheet.map(gridExtent);
   assertGridBudget(extents, stream.length);
+  assertCellLimit(extents, limits.maxCells);
   const sheets = worksheets.map((sheet, i) => ({
     name: sheet.name,
     visibility: sheet.visibility,
     rows: toGrid(cellsBySheet[i] ?? [], extents[i] ?? { rows: 0, cols: 0 }),
   }));
   return { sheets };
+}
+
+// Caller-chosen caps on what parsing may allocate; see ReadXlsOptions.
+export interface WorkbookLimits {
+  readonly maxCells?: number;
 }
 
 // Each BOUNDSHEET8 owns its own substream; two pointing at the same BOF never

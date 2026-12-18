@@ -1,7 +1,13 @@
 export type { Cell, ExcelErrorCode, RowObject, Sheet, SheetVisibility, Workbook } from "./types";
 export { CellError } from "./types";
 export { XlsError, type XlsErrorReason } from "./errors";
-export { isXls, readXls, readFirstSheet, type ReadFirstSheetOptions } from "./reader";
+export {
+  isXls,
+  readXls,
+  readFirstSheet,
+  type ReadFirstSheetOptions,
+  type ReadXlsOptions,
+} from "./reader";
 export {
   sheetToObjects,
   type DuplicateHeaderMode,

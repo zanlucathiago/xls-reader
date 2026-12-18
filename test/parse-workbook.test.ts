@@ -38,6 +38,27 @@ describe("parseWorkbook", () => {
     expect(reasonOf(builder.build())).toBe("encrypted");
   });
 
+  // A single far cell is a legitimate (if wasteful) sheet, so only the caller's
+  // maxCells stops its ~137 MB grid; it must do so before allocating it.
+  it("enforces maxCells before allocating a grid", () => {
+    const builder = new BiffStreamBuilder();
+    builder.addSheet("Far", [LAST_CELL]);
+    const before = process.memoryUsage().heapUsed;
+    expect(() => parseWorkbook(builder.build(), { maxCells: 1_000_000 })).toThrow(
+      expect.objectContaining({ reason: "too-large" }),
+    );
+    const grewMB = (process.memoryUsage().heapUsed - before) / 1024 / 1024;
+    expect(grewMB).toBeLessThan(50);
+  });
+
+  it("reports a crafted workbook as corrupt even when it is also over maxCells", () => {
+    const builder = new BiffStreamBuilder();
+    for (let i = 0; i < 8; i++) builder.addSheet(`S${i}`, [LAST_CELL]);
+    expect(() => parseWorkbook(builder.build(), { maxCells: 10 })).toThrow(
+      expect.objectContaining({ reason: "corrupt" }),
+    );
+  });
+
   it("rejects two sheets that point at the same substream", () => {
     const builder = new BiffStreamBuilder();
     const first = builder.addSheet("A", [{ row: 0, col: 0, value: 1 }]);

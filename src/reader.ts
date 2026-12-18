@@ -4,14 +4,25 @@ import { openCompoundFile, type CompoundFile } from "./cfb/compound-file";
 import { XlsError } from "./errors";
 import type { Sheet, Workbook } from "./types";
 
+// Options for `readXls` (and `readFirstSheet`). `maxCells` caps the total size
+// of the returned grids, rows × columns across all sheets with blank padding
+// included, which is what drives memory: one sheet can legitimately need up to
+// 65536 × 256 cells (~137 MB). Over the limit, reading throws a "too-large"
+// XlsError before any grid is allocated. No limit by default.
+export interface ReadXlsOptions {
+  readonly maxCells?: number;
+}
+
 // Reads a legacy .xls (BIFF8 / Excel 97-2003) file into a Workbook. Accepts the
 // file bytes as an ArrayBuffer or Uint8Array (e.g. from fs.readFile or an
-// upload). Throws XlsError if the bytes aren't a BIFF .xls workbook.
+// upload). Throws XlsError if the bytes aren't a BIFF .xls workbook, or if
+// they exceed `options.maxCells`.
 //
 // @example
-//   const wb = readXls(await readFile("posicao.xls"));
+//   const wb = readXls(await readFile("posicao.xls"), { maxCells: 1_000_000 });
 //   wb.sheets[1].rows.forEach((row) => console.log(row));
-export function readXls(data: ArrayBuffer | Uint8Array): Workbook {
+export function readXls(data: ArrayBuffer | Uint8Array, options: ReadXlsOptions = {}): Workbook {
+  assertMaxCells(options.maxCells);
   const cfb = openCompoundFile(toBytes(data));
   const stream = workbookStream(cfb);
   if (!stream) {
@@ -21,7 +32,15 @@ export function readXls(data: ArrayBuffer | Uint8Array): Workbook {
     );
   }
   assertBiff8(stream);
-  return parseWorkbook(stream);
+  return parseWorkbook(stream, options);
+}
+
+function assertMaxCells(maxCells: number | undefined): void {
+  if (maxCells === undefined || (Number.isSafeInteger(maxCells) && maxCells >= 0)) return;
+  throw new XlsError(
+    `maxCells must be a non-negative integer, got ${String(maxCells)}`,
+    "invalid-option",
+  );
 }
 
 // Excel 97+ writes "Workbook"; Excel 5.0/95 wrote "Book". Dual-format files
@@ -43,7 +62,8 @@ function assertBiff8(stream: Uint8Array): void {
 
 // Options for `readFirstSheet`. `visibleOnly` skips hidden and very-hidden
 // sheets, which are often lookup/config tabs that happen to sit first.
-export interface ReadFirstSheetOptions {
+// `maxCells` works as in readXls and counts every sheet, since all are decoded.
+export interface ReadFirstSheetOptions extends ReadXlsOptions {
   readonly visibleOnly?: boolean;
 }
 
@@ -59,7 +79,7 @@ export function readFirstSheet(
   data: ArrayBuffer | Uint8Array,
   options: ReadFirstSheetOptions = {},
 ): Sheet | undefined {
-  const sheets = readXls(data).sheets;
+  const sheets = readXls(data, options).sheets;
   if (!options.visibleOnly) return sheets[0];
   return sheets.find((sheet) => sheet.visibility === "visible");
 }

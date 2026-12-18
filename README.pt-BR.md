@@ -125,7 +125,7 @@ try {
   // err.reason: "not-ole2" (ex.: um .xlsx, CSV ou HTML com nome .xls), "not-xls"
   // (um arquivo OLE2 como um .doc), "corrupt" (danificado/truncado), "encrypted"
   // (protegido por senha), "unsupported-version" (Excel 5.0/95 ou anterior),
-  // "invalid-option"
+  // "too-large" (acima do seu maxCells), "invalid-option"
   console.error(err.reason, err.message);
 }
 ```
@@ -158,10 +158,21 @@ as planilhas disponíveis.
 
 ## API
 
-### `readXls(data: ArrayBuffer | Uint8Array): Workbook`
+### `readXls(data: ArrayBuffer | Uint8Array, options?: { maxCells?: number }): Workbook`
 
 Faz o parsing do workbook inteiro. Lança `XlsError` se os bytes não forem um
 `.xls` BIFF.
+
+Cada aba volta como uma grade densa, então uma única célula lá embaixo e à
+direita já a deixa grande: uma aba pode legitimamente precisar de até 65536 × 256
+células (~137 MB). Num servidor que lê uploads de terceiros, passe `maxCells`
+para limitar o tamanho total das grades (linhas × colunas somando todas as abas,
+incluindo o preenchimento em branco). Acima do limite, o `readXls` lança um
+`XlsError` com `reason: "too-large"` antes de alocar qualquer grade:
+
+```ts
+const workbook = readXls(bytes, { maxCells: 1_000_000 }); // no máximo ~8 MB de grade
+```
 
 ### `isXls(data: ArrayBuffer | Uint8Array): boolean`
 
@@ -172,11 +183,13 @@ stream, nunca as células, e não lança erro para entrada inválida. O `readXls
 ainda pode lançar `"corrupt"` se o workbook estiver danificado, ou `"encrypted"`
 se ele for protegido por senha.
 
-### `readFirstSheet(data, options?: { visibleOnly?: boolean }): Sheet | undefined`
+### `readFirstSheet(data, options?: { visibleOnly?: boolean; maxCells?: number }): Sheet | undefined`
 
 A primeira planilha, para o caso de uma única aba. Passe `{ visibleOnly: true }`
 para pular abas ocultas e muito ocultas (muitas vezes abas de apoio que ficam na
-frente); nesse caso, retorna `undefined` se todas as abas estiverem ocultas.
+frente); nesse caso, retorna `undefined` se todas as abas estiverem ocultas. O
+`maxCells` funciona como no `readXls` e conta todas as abas, já que o workbook
+inteiro é decodificado.
 
 ### `sheetToObjects(sheet: Sheet, options?: SheetToObjectsOptions): RowObject[]`
 
@@ -239,7 +252,13 @@ type Cell = string | number | boolean | Date | CellError | null;
 // Lançado para entrada ilegível ou opção inválida; `reason` é um código estável.
 class XlsError extends Error {
   readonly reason:
-    "not-ole2" | "not-xls" | "corrupt" | "encrypted" | "unsupported-version" | "invalid-option";
+    | "not-ole2"
+    | "not-xls"
+    | "corrupt"
+    | "encrypted"
+    | "unsupported-version"
+    | "too-large"
+    | "invalid-option";
 }
 
 // Um valor de erro do Excel, ex.: new CellError("#DIV/0!"). `.code` é o texto do erro.

@@ -122,7 +122,7 @@ try {
   // err.reason: "not-ole2" (e.g. an .xlsx, CSV or HTML named .xls), "not-xls"
   // (an OLE2 file like a .doc), "corrupt" (damaged/truncated), "encrypted"
   // (password-protected), "unsupported-version" (Excel 5.0/95 or older),
-  // "invalid-option"
+  // "too-large" (over your maxCells), "invalid-option"
   console.error(err.reason, err.message);
 }
 ```
@@ -153,9 +153,20 @@ than one — otherwise it exits with an error listing the available sheets.
 
 ## API
 
-### `readXls(data: ArrayBuffer | Uint8Array): Workbook`
+### `readXls(data: ArrayBuffer | Uint8Array, options?: { maxCells?: number }): Workbook`
 
 Parses a whole workbook. Throws `XlsError` if the bytes aren't a BIFF `.xls`.
+
+Each sheet comes back as a dense grid, so a single cell far down and to the right
+makes it large: one sheet can legitimately need up to 65536 × 256 cells (~137 MB).
+On a server that reads untrusted uploads, pass `maxCells` to cap the total grid
+size (rows × columns across all sheets, blank padding included). Over the limit,
+`readXls` throws an `XlsError` with `reason: "too-large"` before allocating any
+grid:
+
+```ts
+const workbook = readXls(bytes, { maxCells: 1_000_000 }); // ~8 MB of grid at most
+```
 
 ### `isXls(data: ArrayBuffer | Uint8Array): boolean`
 
@@ -165,11 +176,12 @@ reads only the container's directory and the stream's first record, never the
 cells, and never throws for bad input. `readXls` can still throw a `"corrupt"`
 error on a damaged workbook, or `"encrypted"` on a password-protected one.
 
-### `readFirstSheet(data, options?: { visibleOnly?: boolean }): Sheet | undefined`
+### `readFirstSheet(data, options?: { visibleOnly?: boolean; maxCells?: number }): Sheet | undefined`
 
 The first worksheet, for the single-sheet case. Pass `{ visibleOnly: true }` to
 skip hidden and very-hidden sheets (often lookup tabs that sit first); it then
-returns `undefined` if every sheet is hidden.
+returns `undefined` if every sheet is hidden. `maxCells` works as in `readXls`
+and counts every sheet, since the whole workbook is decoded.
 
 ### `sheetToObjects(sheet: Sheet, options?: SheetToObjectsOptions): RowObject[]`
 
@@ -229,7 +241,13 @@ type Cell = string | number | boolean | Date | CellError | null;
 // Thrown for unreadable input or a bad option; `reason` is a stable code.
 class XlsError extends Error {
   readonly reason:
-    "not-ole2" | "not-xls" | "corrupt" | "encrypted" | "unsupported-version" | "invalid-option";
+    | "not-ole2"
+    | "not-xls"
+    | "corrupt"
+    | "encrypted"
+    | "unsupported-version"
+    | "too-large"
+    | "invalid-option";
 }
 
 // An Excel error value, e.g. new CellError("#DIV/0!"). `.code` is the error text.

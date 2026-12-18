@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { XlsError } from "../src/errors";
-import { assertGridBudget, gridExtent, toGrid } from "../src/biff/sheet-grid";
+import { assertCellLimit, assertGridBudget, gridExtent, toGrid } from "../src/biff/sheet-grid";
 
 const FULL_SHEET = { rows: 65536, cols: 256 };
 
@@ -36,6 +36,32 @@ describe("assertGridBudget", () => {
   it("grows with the stream size", () => {
     const streamBytes = (65536 * 256) / 16;
     expect(() => assertGridBudget([FULL_SHEET, FULL_SHEET], streamBytes)).not.toThrow();
+  });
+});
+
+describe("assertCellLimit", () => {
+  const extents = [
+    { rows: 10, cols: 10 },
+    { rows: 5, cols: 4 },
+  ];
+
+  it("does nothing without a limit", () => {
+    expect(() => assertCellLimit([FULL_SHEET], undefined)).not.toThrow();
+  });
+
+  it("counts every sheet's padded grid and allows exactly the limit", () => {
+    expect(() => assertCellLimit(extents, 120)).not.toThrow();
+  });
+
+  it("throws too-large one cell past the limit", () => {
+    let reason: string | undefined;
+    try {
+      assertCellLimit(extents, 119);
+    } catch (error) {
+      reason = error instanceof XlsError ? error.reason : "not an XlsError";
+    }
+    expect(reason).toBe("too-large");
+    expect(() => assertCellLimit(extents, 119)).toThrow(/need 120 grid cells.*maxCells 119/);
   });
 });
 
