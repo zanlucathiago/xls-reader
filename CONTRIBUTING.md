@@ -24,7 +24,9 @@ before you write code.
 ## Development setup
 
 We use [pnpm](https://pnpm.io) (see `packageManager` in `package.json`) and
-Node `>=18` (CI runs on 22).
+Node 22.18 or newer for development (`.nvmrc` pins 22), because pnpm and the
+build tool need it. The published package supports Node `>=20`, and CI tests it on
+Node 20, 22 and 24.
 
 ```bash
 git clone https://github.com/zanlucathiago/xls-reader.git
