@@ -28,3 +28,38 @@ jobs:
         with:
           files: ./coverage/coverage-final.json
           fail_ci_if_error: false
+
+  # `check` above covers Node 22 (lint, coverage, build). This job runs the same
+  # test suite, plus a smoke test of the built package, on the other Node lines
+  # users run. pnpm 11 and tsdown need Node >= 22, so install and build happen on
+  # 22 and only the tests switch to the matrix version. Vitest 5 declares Node
+  # ^22.12 || ^24, but its runner works on 20.19+; if a bump breaks that, this
+  # job is where it shows.
+  node-compat:
+    name: test (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --version
+      - run: node node_modules/vitest/vitest.mjs run
+      # The suite imports src/ through Vite; this loads what users actually get
+      # from npm (ESM, CJS and the CLI) on this Node version.
+      - name: Smoke-test the built package
+        run: |
+          node --input-type=module -e "import { readXls } from './dist/index.mjs'; import { readFileSync } from 'node:fs'; if (!readXls(readFileSync('test/fixtures/sample.xls')).sheets.length) process.exit(1)"
+          node -e "const { readXls } = require('./dist/index.cjs'); if (!readXls(require('fs').readFileSync('test/fixtures/sample.xls')).sheets.length) process.exit(1)"
+          node dist/cli.mjs test/fixtures/sample.xls > /dev/null
