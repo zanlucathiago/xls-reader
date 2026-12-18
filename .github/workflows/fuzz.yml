@@ -1,0 +1,46 @@
+name: Fuzz
+
+# A long run of the BIFF record-layer fuzzer (test/biff-fuzz.test.ts). CI runs a
+# short fixed-seed pass on every PR; this one tries fresh cases every week with
+# a new seed, under a capped heap so an allocation blow-up fails the job instead
+# of hiding. Both security advisories so far came from crafted input, so this is
+# where the next one should show up first. A failure uploads the findings, and
+# the seed in the job log replays them locally:
+#   FUZZ_CASES=300000 FUZZ_SEED=<seed> pnpm vitest run test/biff-fuzz.test.ts
+on:
+  schedule:
+    - cron: "17 4 * * 0"
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: Number of mutated streams to try
+        default: "300000"
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FUZZ_CASES: ${{ inputs.cases || '300000' }}
+      FUZZ_SEED: ${{ github.run_id }}
+      FUZZ_REPORT: fuzz-findings.json
+      NODE_OPTIONS: --max-old-space-size=1024
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: echo "Fuzzing $FUZZ_CASES cases with seed $FUZZ_SEED"
+      - run: pnpm vitest run test/biff-fuzz.test.ts
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-findings
+          path: fuzz-findings.json
+          if-no-files-found: ignore
