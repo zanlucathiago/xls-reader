@@ -10,9 +10,18 @@
 //   having typed a password.
 // - "unsupported-version": an Excel workbook older than BIFF8, such as an
 //   Excel 5.0/95 (BIFF5/BIFF7) file; re-saving it as Excel 97-2003 fixes it.
+// - "too-large": the workbook's grids exceed the `maxCells` limit the caller
+//   passed to readXls/readFirstSheet. The file may be fine; it's just bigger
+//   than the caller chose to accept.
 // - "invalid-option": a bad argument passed to this library (or its CLI).
 export type XlsErrorReason =
-  "not-ole2" | "not-xls" | "corrupt" | "encrypted" | "unsupported-version" | "invalid-option";
+  | "not-ole2"
+  | "not-xls"
+  | "corrupt"
+  | "encrypted"
+  | "unsupported-version"
+  | "too-large"
+  | "invalid-option";
 
 /**
  * Thrown when the input isn't a readable BIFF8 .xls file, or when an option is
